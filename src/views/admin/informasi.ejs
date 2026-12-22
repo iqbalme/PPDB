@@ -1,0 +1,51 @@
+<%- include('../partials/admin-start', { title, active, adminUser }) %>
+
+<% if (error) { %>
+  <div class="alert alert-error" role="alert"><p><%= error %></p></div>
+<% } %>
+
+<form method="post" action="/admin/informasi" class="info-form" data-info-form>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Halaman Informasi Pendaftaran</h2>
+        <p class="hint">Konten ini tampil di halaman publik <a href="/informasi" target="_blank" rel="noopener">/informasi</a>. Gunakan toolbar untuk mengatur judul, paragraf, huruf tebal/miring, jenis &amp; ukuran font, warna, daftar, perataan, dan tautan.</p>
+      </div>
+    </div>
+    <%- include('../partials/editor', {
+      name: 'informasi_html',
+      editorId: 'editorInformasi',
+      label: 'Isi Halaman Informasi',
+      value: nilai.informasi_html,
+      placeholder: 'Tulis informasi pendaftaran di sini…',
+      hint: 'Tampil sebagai isi utama halaman Informasi. Perubahan langsung berlaku setelah disimpan.'
+    }) %>
+  </section>
+
+  <section class="panel" id="dokumen">
+    <div class="panel-head">
+      <div>
+        <h2>Section “Dokumen &amp; data” di Beranda</h2>
+        <p class="hint">Konten ini tampil pada kartu <strong>Dokumen &amp; data</strong> di bagian “Alur &amp; Ketentuan” halaman beranda.</p>
+      </div>
+    </div>
+    <%- include('../partials/editor', {
+      name: 'dokumen_data_html',
+      editorId: 'editorDokumen',
+      label: 'Dokumen & Data yang Perlu Disiapkan',
+      value: nilai.dokumen_data_html,
+      placeholder: 'Tulis daftar dokumen dan data yang perlu disiapkan…',
+      hint: 'Biasanya berupa daftar poin. Anda juga dapat menambah penjelasan dengan teks biasa.'
+    }) %>
+  </section>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary btn-lg">Simpan Informasi</button>
+    <a href="/informasi" target="_blank" rel="noopener" class="btn btn-outline btn-lg">Lihat Halaman Informasi ↗</a>
+    <a href="/" target="_blank" rel="noopener" class="btn btn-outline btn-lg">Lihat Beranda ↗</a>
+  </div>
+</form>
+
+<%- include('../partials/admin-end') %>

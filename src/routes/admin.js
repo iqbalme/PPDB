@@ -11,6 +11,9 @@ const { hapusFoto, uploadLogo, simpanLogo } = require('../lib/upload');
 const { MAPEL, SEMESTER, MAPEL_LABEL } = require('../lib/validate');
 const { zonaValid, localValid, localKeUtc, DAFTAR_ZONA, DEFAULT_ZONA } = require('../lib/waktu');
 const { catatAudit, roleValid, roleLabel } = require('../lib/audit');
+const {
+  INFORMASI_BAWAAN, DOKUMEN_DATA_BAWAAN, bersihkanHtml, teksDariHtml,
+} = require('../lib/informasi');
 
 const router = express.Router();
 const PAGE_SIZE = 10;
@@ -601,7 +604,12 @@ async function simpanPengaturanHandler(req, res, next) {
   try {
     const lama = res.locals.pengaturan;
     const body = req.body || {};
-    const khusus = ['tahun_ajaran', 'pendaftaran_dibuka', 'status_pendaftaran', 'jadwal_buka', 'jadwal_tutup', 'zona_waktu', 'logo', 'tanggal_lahir_aktif', 'istilah_ppdb'];
+    const khusus = [
+      'tahun_ajaran', 'pendaftaran_dibuka', 'status_pendaftaran', 'jadwal_buka', 'jadwal_tutup',
+      'zona_waktu', 'logo', 'tanggal_lahir_aktif', 'istilah_ppdb',
+      // Dikelola lewat menu Informasi (rich text), bukan form Pengaturan.
+      'informasi_html', 'dokumen_data_html',
+    ];
     const baru = {};
     for (const f of Object.keys(PENGATURAN_DEFAULTS)) {
       if (khusus.includes(f)) continue;
@@ -704,6 +712,61 @@ async function simpanPengaturanHandler(req, res, next) {
     return next(err);
   }
 }
+
+/* ============================ INFORMASI PUBLIK ============================ */
+
+function renderInformasi(req, res, { status = 200, error = null, nilai = null } = {}) {
+  const p = res.locals.pengaturan || {};
+  const sumber = nilai || {};
+  const isiInformasi = sumber.informasi_html !== undefined ? sumber.informasi_html : (p.informasi_html || INFORMASI_BAWAAN);
+  const isiDokumen = sumber.dokumen_data_html !== undefined ? sumber.dokumen_data_html : (p.dokumen_data_html || DOKUMEN_DATA_BAWAAN);
+  return res.status(status).render('admin/informasi', {
+    title: 'Informasi Pendaftaran',
+    active: 'informasi',
+    nilai: {
+      informasi_html: bersihkanHtml(isiInformasi),
+      dokumen_data_html: bersihkanHtml(isiDokumen),
+    },
+    error,
+  });
+}
+
+router.get('/informasi', wajibLogin, async (req, res, next) => {
+  try {
+    return await renderInformasi(req, res);
+  } catch (err) { return next(err); }
+});
+
+router.post('/informasi', wajibLogin, csrfCheck, async (req, res, next) => {
+  try {
+    const infoMentah = String(req.body.informasi_html ?? '');
+    const dokMentah = String(req.body.dokumen_data_html ?? '');
+    const isiInformasi = bersihkanHtml(infoMentah);
+    const isiDokumen = bersihkanHtml(dokMentah);
+
+    let error = null;
+    if (infoMentah.length > 150000) error = 'Isi halaman informasi terlalu panjang (maksimal 150.000 karakter).';
+    else if (!teksDariHtml(isiInformasi)) error = 'Isi halaman informasi wajib diisi.';
+    else if (dokMentah.length > 50000) error = 'Section Dokumen & data terlalu panjang (maksimal 50.000 karakter).';
+    else if (!teksDariHtml(isiDokumen)) error = 'Section Dokumen & data wajib diisi.';
+
+    if (error) {
+      return await renderInformasi(req, res, {
+        status: 422,
+        error,
+        nilai: { informasi_html: isiInformasi, dokumen_data_html: isiDokumen },
+      });
+    }
+
+    await simpanPengaturan({ informasi_html: isiInformasi, dokumen_data_html: isiDokumen });
+    await catatAudit(req, 'Simpan informasi', {
+      panjang_informasi: isiInformasi.length,
+      panjang_dokumen: isiDokumen.length,
+    });
+    setFlash(req, 'success', 'Informasi pendaftaran berhasil disimpan.');
+    return res.redirect('/admin/informasi');
+  } catch (err) { return next(err); }
+});
 
 /* ============================ PERIODE / TAHUN AJARAN ============================ */
 

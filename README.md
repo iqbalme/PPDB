@@ -7,9 +7,10 @@ Satu basis kode dapat digunakan dengan **PostgreSQL, MySQL, atau MariaDB** — c
 ## Fitur
 
 **Halaman publik**
-- Beranda dengan informasi madrasah, alur pendaftaran, pilihan peminatan, dan kontak panitia
+- Beranda dengan informasi madrasah, alur pendaftaran, section **Dokumen & data** yang dapat diedit, pilihan peminatan, dan kontak panitia
+- Halaman **Informasi Pendaftaran** publik (`/informasi`): konten bebas yang dikelola admin/operator dengan editor teks kaya (judul, paragraf, tebal/miring/garis bawah/coret, jenis & ukuran font, warna, daftar, perataan, tautan, garis pemisah)
 - Halaman **Statistik** publik (`/statistik`): jumlah pendaftar tahun ajaran aktif (total + rincian per status) dan grafik jumlah pendaftar per asal sekolah
-- Navigasi atas: Beranda, Statistik, Cek Status, dan satu tombol **Isi Formulir**
+- Navigasi atas: Beranda, Informasi, Statistik, Cek Status, dan satu tombol **Isi Formulir**
 - Formulir pendaftaran 5 bagian: data diri, tempat tinggal & ekonomi, orang tua & wali, nilai rapor semester 1–5 (rata-rata otomatis), sekolah asal & peminatan
 - Pilihan wilayah bertingkat di bagian tempat tinggal: **Provinsi → Kabupaten/Kota → Kecamatan → Kelurahan/Desa** (data master Kemendagri dari seed bawaan `data/wilayah_rows.csv.gz`, diimpor ke tabel `wilayah`)
 - Validasi lengkap di server (NISN 10 digit, NIK/KK 16 digit, nilai 0–100, keunikan NISN & NIK, kecocokan kode wilayah dengan induknya, dsb.)
@@ -24,7 +25,8 @@ Satu basis kode dapat digunakan dengan **PostgreSQL, MySQL, atau MariaDB** — c
 - **SEO ramah mesin pencari**: judul & deskripsi unik per halaman, canonical, Open Graph/Twitter Card, JSON-LD (organisasi pendidikan, situs, halaman, breadcrumb), `robots.txt` dan `sitemap.xml` dinamis, redirect 301 trailing slash, serta `noindex` untuk admin, halaman sukses, hasil cek status ber-query, halaman ditutup, 404, dan error. Kompresi gzip/Brotli dan cache aset statis 30 hari (`?v=`) untuk performa lebih baik
 
 **Panel admin (`/admin`)**
-- Login multi-pengguna dengan password ter-hash (bcrypt) dan **role**: **Admin** (akses penuh) atau **Operator** (hanya Data Pendaftar)
+- Login multi-pengguna dengan password ter-hash (bcrypt) dan **role**: **Admin** (akses penuh) atau **Operator** (Data Pendaftar + Informasi)
+- **Informasi** (admin & operator): editor teks kaya untuk mengisi halaman `/informasi` dan section **Dokumen & data** di beranda. HTML disanitasi di server (`sanitize-html`): hanya tag/gaya aman yang diizinkan, script/event handler/tautan berbahaya dibuang, tautan luar otomatis `target="_blank" rel="noopener noreferrer"`. Perubahan dicatat di Log Audit
 - Dashboard statistik pendaftar per status
 - Data pendaftar: pencarian, filter status, paginasi, detail lengkap, ubah status (Menunggu Verifikasi / Terverifikasi / Diterima / Ditolak), hapus, **aksi massal** (centang beberapa data lalu **Ubah Status Terpilih** ke salah satu dari 4 status atau **Hapus Terpilih**), export CSV. Semua data yang tampil mengikuti periode aktif
 - **Kelola Pengguna** (khusus admin): tambah akun operator/admin, ubah nama & role, reset password, hapus akun. Akun admin dari `.env`, akun sendiri, dan admin terakhir dilindungi dari penghapusan/penurunan role
@@ -37,7 +39,7 @@ Satu basis kode dapat digunakan dengan **PostgreSQL, MySQL, atau MariaDB** — c
 
 - Node.js 18+ · Express 5 · EJS
 - Knex (query builder + schema builder portabel) · `pg` · `mysql2`
-- `cookie-session` (sesi stateless) · `bcryptjs` · `multer` · `dotenv` · `qrcode` (QR server-side) · `jsqr` (pemindai QR di browser, di-vendor di `public/vendor/jsQR.js`)
+- `cookie-session` (sesi stateless) · `bcryptjs` · `multer` · `dotenv` · `qrcode` (QR server-side) · `jsqr` (pemindai QR di browser, di-vendor di `public/vendor/jsQR.js`) · `sanitize-html` (pembersih HTML editor)
 - Tanpa build step / framework frontend; CSS & JS ditulis langsung di `public/` · `compression` (gzip/deflate/Brotli)
 
 ## Mulai Cepat

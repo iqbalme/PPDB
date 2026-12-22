@@ -763,3 +763,100 @@ code { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 0.88em; ba
 @media (max-width: 760px) {
   .log-detail { max-width: 220px; }
 }
+
+/* ============================ RICH TEXT / PROSE ============================ */
+.prose { font-size: 0.97rem; line-height: 1.75; color: var(--text); overflow-wrap: anywhere; }
+.prose > :first-child { margin-top: 0; }
+.prose > :last-child { margin-bottom: 0; }
+.prose h2 { font-size: 1.35rem; margin: 1.7rem 0 0.65rem; }
+.prose h3 { font-size: 1.14rem; margin: 1.4rem 0 0.55rem; }
+.prose h4 { font-size: 1rem; margin: 1.2rem 0 0.45rem; }
+.prose p { margin: 0 0 0.9rem; }
+.prose strong, .prose b { font-weight: 700; color: var(--ink); }
+.prose em, .prose i { font-style: italic; }
+.prose u { text-decoration: underline; text-underline-offset: 2px; }
+.prose s, .prose strike, .prose del { text-decoration: line-through; }
+.prose ul, .prose ol { margin: 0 0 1rem; padding-left: 1.5rem; }
+.prose ul { list-style: disc outside; }
+.prose ol { list-style: decimal outside; }
+.prose li { margin: 0 0 0.4rem; padding-left: 0.15rem; }
+.prose li::before { content: none; }
+.prose li > ul, .prose li > ol { margin: 0.4rem 0 0; }
+.prose blockquote {
+  margin: 1.1rem 0; padding: 12px 18px; border-left: 4px solid var(--green-500);
+  background: var(--green-50); border-radius: 0 10px 10px 0; color: var(--green-900); font-style: italic;
+}
+.prose hr { border: 0; border-top: 1px solid var(--line-strong); margin: 1.5rem 0; }
+.prose a { color: var(--green-700); text-decoration: underline; text-underline-offset: 2px; font-weight: 600; }
+.prose a:hover { color: var(--green-600); }
+
+/* Section "Dokumen & data" di beranda */
+.prose-docs { font-size: 0.95rem; line-height: 1.65; }
+.prose-docs h2, .prose-docs h3, .prose-docs h4 { margin: 1rem 0 0.5rem; }
+.prose-docs > ul { list-style: none; padding-left: 0; display: flex; flex-direction: column; gap: 11px; margin: 0; }
+.prose-docs > ul > li { position: relative; padding-left: 30px; margin: 0; }
+.prose-docs > ul > li::before {
+  content: "✓"; position: absolute; left: 0; top: 1px; width: 20px; height: 20px;
+  display: grid; place-items: center; border-radius: 50%;
+  background: var(--green-100); color: var(--green-700); font-size: 0.72rem; font-weight: 700; line-height: 1;
+}
+.prose-docs > ul > li > ul { list-style: circle outside; padding-left: 1.1rem; margin-top: 0.35rem; }
+.prose-docs > ol { padding-left: 1.3rem; margin: 0; }
+.prose-docs p { margin: 0 0 0.7rem; }
+
+/* Halaman publik Informasi */
+.page-informasi .info-article { max-width: 900px; margin: 0 auto 24px; padding: 36px 42px; }
+.info-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+
+/* Form editor di panel admin */
+.info-form .panel { margin-bottom: 20px; }
+.editor-field { margin-top: 4px; }
+.editor-label { display: block; font-weight: 700; color: var(--ink); font-size: 0.9rem; margin-bottom: 8px; }
+.editor-field > .hint { margin: 8px 2px 0; font-size: 0.8rem; color: var(--muted); }
+.editor { border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--white); overflow: hidden; transition: border-color 0.18s, box-shadow 0.18s; }
+.editor:focus-within { border-color: var(--green-500); box-shadow: 0 0 0 4px rgba(26, 163, 116, 0.14); }
+.editor-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 8px 10px; background: #f6faf8; border-bottom: 1px solid var(--line);
+}
+.editor-group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding-right: 8px; margin-right: 2px; border-right: 1px solid var(--line); }
+.editor-group:last-child { border-right: 0; padding-right: 0; margin-right: 0; }
+.editor-toolbar button {
+  min-width: 34px; height: 34px; padding: 0 9px; border: 1px solid transparent; border-radius: 8px;
+  background: transparent; color: var(--text); font-family: inherit; font-size: 0.83rem; font-weight: 600;
+  cursor: pointer; line-height: 1; transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.editor-toolbar button:hover { background: var(--green-100); color: var(--green-900); }
+.editor-toolbar button:focus-visible { outline: 3px solid rgba(26, 163, 116, 0.4); outline-offset: 1px; }
+.editor-toolbar button.is-active { background: var(--green-700); color: #fff; }
+.editor-toolbar select {
+  height: 34px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 8px;
+  background: var(--white); color: var(--text); font-family: inherit; font-size: 0.83rem; cursor: pointer; max-width: 170px;
+}
+.editor-toolbar select:focus-visible { outline: 3px solid rgba(26, 163, 116, 0.4); outline-offset: 1px; }
+.editor-color {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  width: 44px; height: 34px; border-radius: 8px; cursor: pointer; font-weight: 700; color: var(--text);
+}
+.editor-color:hover { background: var(--green-100); }
+.editor-color input[type="color"] { width: 22px; height: 22px; padding: 0; border: 1px solid var(--line-strong); border-radius: 5px; background: transparent; cursor: pointer; }
+.editor-input {
+  min-height: 300px; max-height: 70vh; overflow-y: auto; padding: 18px 22px; outline: none;
+  cursor: text; background: var(--white);
+}
+.editor-input:empty::before { content: attr(data-placeholder); color: var(--muted); pointer-events: none; }
+#dokumen .editor-input { min-height: 180px; }
+.editor-input:focus { outline: none; }
+
+@media (max-width: 860px) {
+  .page-informasi .info-article { padding: 26px 22px; }
+  .editor-toolbar { padding: 8px; }
+  .editor-input { padding: 16px; min-height: 240px; }
+}
+@media (max-width: 520px) {
+  .page-informasi .info-article { padding: 22px 16px; }
+  .info-actions .btn { width: 100%; }
+  .editor-group { border-right: 0; padding-right: 0; }
+  .editor-toolbar select { max-width: 100%; }
+  .editor-input { padding: 14px; min-height: 200px; }
+}

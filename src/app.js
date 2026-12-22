@@ -36,6 +36,7 @@ const ASET = {
   main: versiAset('js/main.js'),
   daftar: versiAset('js/daftar.js', 'js/main.js'),
   admin: versiAset('js/admin.js', 'js/main.js'),
+  editor: versiAset('js/editor.js'),
   status: versiAset('js/status.js', 'vendor/jsQR.js'),
   qrlib: versiAset('vendor/jsQR.js'),
   foto: versiAset('img/pratinjau-foto.png'),

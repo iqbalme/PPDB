@@ -9,11 +9,12 @@ Panduan ini menjelaskan cara memakai website PPDB langkah demi langkah, untuk **
 ### 1.1 Melihat informasi di beranda
 
 1. Buka alamat website PPDB (mis. `http://localhost:3000`).
-2. Di bagian atas Anda akan melihat nama madrasah, tahun ajaran, serta menu **Beranda**, **Statistik**, **Cek Status**, dan tombol **Isi Formulir**. Di bagian utama beranda tersedia tombol **Daftar Sekarang** dan **Cek Status Pendaftaran**.
+2. Di bagian atas Anda akan melihat nama madrasah, tahun ajaran, serta menu **Beranda**, **Informasi**, **Statistik**, **Cek Status**, dan tombol **Isi Formulir**. Di bagian utama beranda tersedia tombol **Daftar Sekarang** dan **Cek Status Pendaftaran**.
 3. Gulir ke bawah untuk melihat:
    - **Pilihan Peminatan** yang tersedia
-   - **Hal yang perlu disiapkan** (daftar data yang harus disiapkan)
+   - **Hal yang perlu disiapkan** (daftar data yang harus disiapkan, termasuk section **Dokumen & data** yang dapat diperbarui panitia)
    - **Informasi penting** dan kontak panitia
+4. Klik menu **Informasi** untuk membuka halaman **Informasi Pendaftaran** (`/informasi`) berisi penjelasan lengkap jadwal, dokumen, dan alur pendaftaran.
 
 Jika pendaftaran sedang ditutup, tombol berubah menjadi tanda "Pendaftaran Sedang Ditutup" dan halaman formulir akan menampilkan pemberitahuan.
 
@@ -107,7 +108,7 @@ Jika data tidak ditemukan, periksa kembali nomor pendaftaran dan NISN. Jika gamb
 3. Klik **Masuk**.
 4. Setelah berhasil, Anda berada di halaman **Dashboard**.
 
-> **Role pengguna:** **Admin** dapat membuka semua menu (Data Pendaftar, Kelola Pilihan, Pengaturan, Kelola Pengguna, Log Audit). **Operator** hanya melihat dan dapat mengelola **Data Pendaftar** (detail, ubah status, hapus, aksi massal, export CSV). Menu lain otomatis disembunyikan dan tetap ditolak server bila diakses langsung.
+> **Role pengguna:** **Admin** dapat membuka semua menu (Data Pendaftar, Informasi, Kelola Pilihan, Pengaturan, Kelola Pengguna, Log Audit). **Operator** dapat mengelola **Data Pendaftar** (detail, ubah status, hapus, aksi massal, export CSV) dan **Informasi** (halaman `/informasi` serta section Dokumen & data di beranda). Menu lain otomatis disembunyikan dan tetap ditolak server bila diakses langsung.
 
 > Mengganti password admin dari `.env`: ubah `ADMIN_PASSWORD` di file `.env`, lalu restart aplikasi. Password akun lain dapat direset dari menu **Kelola Pengguna**.
 
@@ -116,7 +117,7 @@ Jika data tidak ditemukan, periksa kembali nomor pendaftaran dan NISN. Jika gamb
 Dashboard menampilkan:
 - **Total Pendaftar**, **Menunggu Verifikasi**, **Terverifikasi**, dan **Diterima** (beserta jumlah ditolak)
 - **Pendaftar Terbaru** — klik nama atau nomor pendaftaran untuk membuka detail
-- **Ringkasan & Pintasan** — tombol cepat ke verifikasi, kelola pilihan, pengaturan, dan export CSV
+- **Ringkasan & Pintasan** — tombol cepat ke verifikasi, kelola informasi, kelola pilihan, pengaturan, dan export CSV
 
 ### 2.3 Mengelola data pendaftar
 
@@ -150,7 +151,21 @@ Catatan:
 - Nama pilihan tidak boleh sama dalam satu kategori.
 - Menghapus atau mengubah pilihan tidak mengubah data pendaftar yang sudah masuk (data lama tersimpan sebagai teks).
 
-### 2.5 Mengubah pengaturan situs
+### 2.5 Mengelola halaman Informasi (admin & operator)
+
+1. Klik menu **Informasi** di sidebar (tersedia untuk admin dan operator).
+2. Di panel **Halaman Informasi Pendaftaran**, sunting isi utama halaman publik `/informasi` memakai toolbar editor:
+   - **Urungkan / Ulangi**, **Gaya paragraf** (Paragraf, Teks biasa, Judul 2–4, Kutipan)
+   - **Jenis font** dan **Ukuran font**
+   - **Tebal**, *miring*, <u>garis bawah</u>, ~~coret~~, dan **warna teks**
+   - **Daftar poin**, **daftar bernomor**, serta perataan kiri/tengah/kanan/rata
+   - **Sisipkan tautan** (hanya `http/https`, `mailto:`, `tel:`, `/`, atau `#`), **putus tautan**, **garis pemisah**, dan **hapus format**
+3. Di panel **Section “Dokumen & data” di Beranda**, sunting konten kartu **Dokumen & data** yang tampil di bagian “Alur & Ketentuan” beranda. Biasanya berupa daftar poin.
+4. Klik **Simpan Informasi**. Perubahan langsung tampil di halaman publik. Jika isi kosong, penyimpanan ditolak dan pesan kesalahan ditampilkan.
+5. Demi keamanan, HTML disaring di server: tag yang tidak diizinkan, script, atribut event, dan tautan berbahaya dibuang otomatis; tautan luar diberi `target="_blank" rel="noopener noreferrer"`.
+6. Gunakan tombol **Lihat Halaman Informasi ↗** dan **Lihat Beranda ↗** untuk memeriksa hasil setelah menyimpan.
+
+### 2.6 Mengubah pengaturan situs
 
 1. Klik menu **Pengaturan** di sidebar.
 2. Di panel **Periode PPDB (Tahun Ajaran)**:
@@ -170,23 +185,23 @@ Catatan:
 5. Klik **Simpan Pengaturan**.
 6. Jika format tidak valid (mis. jadwal tutup sebelum jadwal buka, atau zona waktu tidak dikenal), pesan kesalahan merah akan muncul dan pengaturan tidak disimpan.
 
-### 2.6 Kelola pengguna (khusus admin)
+### 2.7 Kelola pengguna (khusus admin)
 
 1. Klik menu **Kelola Pengguna** di sidebar.
 2. Halaman ini menampilkan semua akun panel beserta role-nya.
-3. Untuk **menambah akun**: isi **Nama Lengkap**, **Username** (3–32 karakter huruf kecil/angka/titik/garis bawah/tanda hubung), **Password** (minimal 6 karakter), pilih role **Operator** (hanya Data Pendaftar) atau **Admin** (akses penuh), lalu klik **+ Tambah Pengguna**.
+3. Untuk **menambah akun**: isi **Nama Lengkap**, **Username** (3–32 karakter huruf kecil/angka/titik/garis bawah/tanda hubung), **Password** (minimal 6 karakter), pilih role **Operator** (Data Pendaftar & Informasi) atau **Admin** (akses penuh), lalu klik **+ Tambah Pengguna**.
 4. Untuk **mengubah** akun: klik **Ubah** pada baris pengguna. Anda dapat mengganti nama, role, dan mengisi **Password Baru** bila ingin mereset password (kosongkan bila tidak diubah).
 5. Untuk **menghapus** akun: klik **Hapus** lalu setujui konfirmasi. Akun sendiri, akun admin dari `.env`, dan admin terakhir tidak dapat dihapus/diturunkan role-nya.
 6. Perubahan role langsung berlaku pada permintaan berikutnya, sehingga operator yang baru dijadikan admin tidak perlu menunggu lama (disarankan login ulang untuk memastikan).
 
-### 2.7 Melihat log audit (khusus admin)
+### 2.8 Melihat log audit (khusus admin)
 
 1. Klik menu **Log Audit** di sidebar.
 2. Setiap aksi admin/operator tercatat: waktu, pengguna, role, aksi, detail, dan IP.
 3. Gunakan kotak pencarian (username/aksi/detail) dan filter **Role**, lalu klik **Terapkan**.
-4. Catatan meliputi login berhasil/gagal, logout, akses menu yang ditolak, perubahan status/hapus/aksi massal pendaftar, export CSV, perubahan pilihan, pengaturan, periode, dan pengguna. Password tidak pernah disimpan di log.
+4. Catatan meliputi login berhasil/gagal, logout, akses menu yang ditolak, perubahan status/hapus/aksi massal pendaftar, export CSV, perubahan pilihan, pengaturan, periode, pengguna, dan penyimpanan **Informasi** (hanya panjang konten, bukan isi teksnya). Password tidak pernah disimpan di log.
 
-### 2.8 Keluar dari panel admin
+### 2.9 Keluar dari panel admin
 
 Klik tombol **Keluar** di bagian kiri bawah sidebar. Anda akan kembali ke halaman login.
 
@@ -194,7 +209,7 @@ Klik tombol **Keluar** di bagian kiri bawah sidebar. Anda akan kembali ke halama
 
 ## Alur Kerja Panitia yang Disarankan
 
-1. Atur **Pengaturan** (nama madrasah, tahun ajaran, kontak) sebelum membuka pendaftaran.
+1. Atur **Pengaturan** (nama madrasah, tahun ajaran, kontak) dan lengkapi menu **Informasi** (halaman `/informasi` serta section Dokumen & data di beranda) sebelum membuka pendaftaran.
 2. Periksa **Kelola Pilihan** dan sesuaikan daftar pilihan dengan kebijakan madrasah.
 3. Buka pendaftaran (Status Pendaftaran = **Dibuka**).
 4. Pantau dashboard setiap hari; buka pendaftar berstatus **Menunggu Verifikasi** untuk diperiksa.

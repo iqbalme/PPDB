@@ -10,6 +10,9 @@ const { validatePendaftar } = require('../lib/validate');
 const { validasiWilayah, opsiWilayahForm } = require('../lib/wilayah');
 const { uploadFoto, simpanFoto, hapusFoto, MAX_MB } = require('../lib/upload');
 const {
+  INFORMASI_BAWAAN, DOKUMEN_DATA_BAWAAN, bersihkanHtml,
+} = require('../lib/informasi');
+const {
   ROBOTS, ambilBasisUrl, terapkanSeo, buatRobotsTxt, buatSitemapXml,
 } = require('../lib/seo');
 
@@ -92,7 +95,23 @@ router.get('/', async (req, res, next) => {
       .count({ total: 'id' });
     const total = Number(rows[0]?.total || 0);
     const opsi = await ambilOpsi();
-    res.render('public/home', { title: 'Beranda', total, opsi });
+    const dokumenDataHtml = bersihkanHtml(pengaturan.dokumen_data_html || DOKUMEN_DATA_BAWAAN);
+    res.render('public/home', { title: 'Beranda', total, opsi, dokumenDataHtml });
+  } catch (err) { next(err); }
+});
+
+router.get('/informasi', (req, res, next) => {
+  try {
+    const p = res.locals.pengaturan;
+    const informasiHtml = bersihkanHtml(p.informasi_html || INFORMASI_BAWAAN);
+    terapkanSeo(req, res, {
+      title: 'Informasi Pendaftaran',
+      description: `Informasi ${p.istilah_ppdb} ${p.nama_madrasah} tahun ajaran ${p.tahun_ajaran}: jadwal, dokumen, alur pendaftaran, dan bantuan panitia.`,
+      path: '/informasi',
+      canonical: '/informasi',
+      breadcrumb: remah(['Beranda', '/'], ['Informasi Pendaftaran', '/informasi']),
+    });
+    return res.render('public/informasi', { title: 'Informasi Pendaftaran', informasiHtml });
   } catch (err) { next(err); }
 });
 

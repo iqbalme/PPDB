@@ -1,5 +1,7 @@
 'use strict';
 
+const { INFORMASI_BAWAAN, DOKUMEN_DATA_BAWAAN } = require('./informasi');
+
 /**
  * Definisi daftar pilihan (opsi) yang dikelola admin.
  * `terkunci: true` berarti daftar tidak bisa ditambah/dikurangi/diubah (khusus status sekolah).
@@ -126,6 +128,9 @@ const PENGATURAN_DEFAULTS = {
   tanggal_lahir_aktif: '1',
   catatan_pengumuman:
     'Pastikan seluruh data yang diisi benar dan sesuai dokumen resmi. Simpan nomor pendaftaran untuk mengecek status seleksi.',
+  // Konten rich text yang dapat diubah admin/operator lewat menu Informasi.
+  informasi_html: INFORMASI_BAWAAN,
+  dokumen_data_html: DOKUMEN_DATA_BAWAAN,
 };
 
 /** Saran isian untuk kolom yang bersifat teks bebas. */

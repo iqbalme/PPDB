@@ -1,0 +1,26 @@
+<%- include('../partials/head', { title, bodyClass: 'page-informasi' }) %>
+<%- include('../partials/nav') %>
+
+<main class="status-page page-informasi">
+  <div class="container">
+    <div class="page-head center">
+      <span class="kicker">Informasi <%= pengaturan.istilah_ppdb %></span>
+      <h1>Informasi Pendaftaran</h1>
+      <p>Informasi resmi <%= pengaturan.nama_madrasah %> tahun ajaran <strong><%= pengaturan.tahun_ajaran %></strong>. Simak jadwal, dokumen yang perlu disiapkan, dan alur pendaftaran.</p>
+    </div>
+
+    <article class="panel info-article prose">
+      <%- informasiHtml %>
+    </article>
+
+    <div class="info-actions">
+      <% if (statusPendaftaran.buka) { %>
+        <a href="/daftar" class="btn btn-primary btn-lg">Isi Formulir Pendaftaran</a>
+      <% } %>
+      <a href="/status" class="btn btn-outline btn-lg">Cek Status Pendaftaran</a>
+      <a href="/" class="btn btn-outline btn-lg">Kembali ke Beranda</a>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

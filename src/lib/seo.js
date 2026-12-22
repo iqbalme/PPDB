@@ -280,6 +280,7 @@ function buatRobotsTxt(basis) {
 function buatSitemapXml(basis, { buka = false } = {}) {
   const halaman = [
     { loc: `${basis}/`, changefreq: 'daily', priority: '1.0' },
+    { loc: `${basis}/informasi`, changefreq: 'weekly', priority: '0.8' },
     { loc: `${basis}/statistik`, changefreq: 'daily', priority: '0.7' },
   ];
   if (buka) {
