@@ -54,7 +54,7 @@ npm run dev          # http://localhost:3000
 
 ```
 src/
-  server.js            entry point
+  server.js            entry point VPS (app.listen)
   app.js               middleware, routes, error handler
   db/knex.js           koneksi & deteksi driver database
   db/setup.js          definisi tabel + seed idempoten (termasuk impor wilayah dari CSV)
@@ -63,7 +63,10 @@ src/
   routes/admin.js      panel admin
   routes/wilayah.js    API pilihan wilayah bertingkat (/api/wilayah)
   views/               template EJS (public/, admin/, partials/)
+api/index.js             entry point Vercel Functions (database disiapkan sekali per cold start)
+vercel.json              konfigurasi deploy Vercel (rewrite static, region, includeFiles)
 public/                css/, js/, img/, vendor/ (jsQR.js)
+data/wilayah_rows.csv.gz  seed data master wilayah (sumber impor tabel wilayah)
 scripts/               migrate.js, seed.js
 data/wilayah_rows.csv.gz  seed data master wilayah (sumber impor tabel wilayah)
 uploads/               foto pendaftar & logo (mode penyimpanan lokal; mode S3 memakai bucket)
@@ -75,5 +78,5 @@ docs/                  dokumentasi lengkap
 
 - [docs/INSTALL.md](docs/INSTALL.md) — instalasi dari nol
 - [docs/CONFIG.md](docs/CONFIG.md) — semua variabel `.env` & cara ganti database
-- [docs/DEPLOY.md](docs/DEPLOY.md) — deploy ke VPS / Render / platform lain
+- [docs/DEPLOY.md](docs/DEPLOY.md) — deploy ke VPS / Vercel / Render / platform lain
 - [docs/USER-GUIDE.md](docs/USER-GUIDE.md) — panduan klik demi klik untuk pendaftar & admin

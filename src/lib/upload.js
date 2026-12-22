@@ -9,7 +9,7 @@ const {
 } = require('@aws-sdk/client-s3');
 
 const UPLOAD_DIR = path.join(__dirname, '..', '..', 'uploads');
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+const DI_VERCEL = Boolean(process.env.VERCEL);
 
 const MAX_MB = Math.max(1, Number(process.env.UPLOAD_MAX_MB) || 2);
 
@@ -46,6 +46,11 @@ if (STORAGE_DRIVER === 's3') {
     forcePathStyle: S3_FORCE_PATH_STYLE,
     credentials: { accessKeyId: S3_ACCESS_KEY, secretAccessKey: S3_SECRET_KEY },
   });
+} else {
+  if (DI_VERCEL) {
+    throw new Error('Di Vercel penyimpanan lokal tidak dapat dipakai (filesystem read-only). Atur STORAGE_DRIVER=s3 beserta AWS_ENDPOINT_URL_S3, AWS_REGION, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, dan STORAGE_BUCKET.');
+  }
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 }
 
 function storageInfo() {

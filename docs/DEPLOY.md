@@ -71,7 +71,39 @@ sudo certbot --nginx -d ppdb.sekolah.sch.id
 
 Mode lokal: folder `uploads/` otomatis berada di `/var/www/ppdb/uploads` dan ikut persisten di VPS. Jika memakai object storage S3-compatible, folder ini tidak dipakai untuk file baru.
 
-## Opsi B — Render / Railway / PaaS sejenis
+## Opsi B — Vercel
+
+Project sudah dilengkapi `vercel.json` dan `api/index.js`, sehingga bisa dideploy sebagai Vercel Function tanpa mengubah kode. `src/server.js` tetap dipakai untuk VPS.
+
+1. Import repository GitHub ke Vercel (Framework Preset: **Other**, Root Directory: root project).
+2. Tambahkan Environment Variables di **Project Settings → Environment Variables** (Production & Preview):
+   - `DATABASE_URL` — connection string database (Neon/PostgreSQL dengan `?sslmode=require`, atau MySQL/MariaDB).
+   - `SESSION_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_NAMA`.
+   - `UPLOAD_MAX_MB` (opsional), `APP_TIMEZONE` (opsional).
+   - **Penyimpanan file wajib S3-compatible** karena filesystem Vercel read-only:
+     ```env
+     STORAGE_DRIVER=s3
+     AWS_ENDPOINT_URL_S3=https://xxxx.storage.c-5.ap-southeast-1.aws.neon.tech
+     AWS_REGION=ap-southeast-1
+     AWS_ACCESS_KEY_ID=...
+     AWS_SECRET_ACCESS_KEY=...
+     STORAGE_BUCKET=demo-uploads
+     S3_FORCE_PATH_STYLE=true
+     ```
+3. (Disarankan) Jalankan migrasi sekali dari mesin lokal ke database produksi: isi `DATABASE_URL` produksi di `.env` lokal lalu `npm run migrate`. Jika belum dijalankan, `api/index.js` menjalankan `ensureDatabase()` otomatis saat request pertama (cold start). Pada database kosong, impor 91.219 data wilayah bisa memakan waktu belasan detik — `maxDuration` 60 detik sudah diatur di `vercel.json`.
+4. Deploy (`vercel --prod` atau lewat push GitHub). Vercel mendeteksi `api/index.js` dan folder `public/`; tidak perlu Build Command khusus.
+5. Setelah deploy, buka `https://<project>.vercel.app`, login admin, lalu uji unggah logo/pas foto untuk memastikan kredensial S3 benar.
+
+Catatan Vercel:
+
+- `vercel.json` mengatur region function `sin1` (Singapore) agar dekat dengan Neon `ap-southeast-1`; ganti `regions` bila database berada di region lain.
+- Rewrite `/static/*` diarahkan ke aset CDN dari folder `public/`, sehingga URL `/static/...` di template tetap sama. Request lain diteruskan ke `api/index.js`.
+- `includeFiles` memastikan template EJS (`src/views/**`) dan seed wilayah (`data/**`) ikut terbundel ke function.
+- Batas ukuran body request Vercel 4,5 MB; default `UPLOAD_MAX_MB=2` aman.
+- Jangan memakai `STORAGE_DRIVER=local` di Vercel — aplikasi akan menolak start dengan pesan yang jelas.
+- Pool database per instance dibatasi 3 koneksi saat berjalan di Vercel.
+
+## Opsi C — Render / Railway / PaaS sejenis
 
 1. Push project ke repository Git (tanpa `.env`; `.gitignore` sudah mengecualikan).
 2. Buat layanan **Web Service** baru, hubungkan repo.
@@ -83,7 +115,7 @@ Mode lokal: folder `uploads/` otomatis berada di `/var/www/ppdb/uploads` dan iku
 6. Deploy. Aplikasi otomatis membuat tabel & data awal saat start pertama.
 7. Bila memakai mode lokal, tambahkan disk permanen dan mount ke `uploads` agar foto tidak hilang setiap redeploy; bila memakai object storage S3-compatible, langkah ini tidak diperlukan.
 
-## Opsi C — Database Produksi
+## Opsi D — Database Produksi
 
 - **Neon / Supabase / Render PostgreSQL**: buat project, salin connection string dengan `sslmode=require`.
 - **MySQL terkelola** (Aiven, Railway MySQL, dll.): pastikan user punya hak `CREATE`, `ALTER`, `INDEX`, `REFERENCES` pada database yang dipakai, lalu jalankan `npm run migrate` dari mesin yang bisa mengakses database tersebut (atau biarkan start pertama aplikasi yang melakukannya).

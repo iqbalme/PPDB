@@ -51,6 +51,7 @@ Jika URL mengandung karakter khusus pada password (mis. `@`, `#`, `:`), encode t
 ## Penyimpanan File (Upload)
 
 - **Mode lokal (default):** foto pendaftar dan logo disimpan di folder `uploads/` dan dilayani langsung oleh Express di `/uploads/<nama-file>`. Folder ini harus persisten dan ikut di-backup.
+- **Dukung Vercel**: `api/index.js` (entry Vercel Functions, lazy `ensureDatabase()` sekali per cold start), `vercel.json` (region `sin1`, rewrite `/static/*` ke aset CDN `public/`, catch-all ke function, `includeFiles` views + data, `maxDuration` 60). `src/server.js` tetap untuk VPS. Di Vercel wajib penyimpanan S3-compatible (mode lokal ditolak). Pool DB Vercel maks 3 koneksi.
 - **Mode S3-compatible:** isi `STORAGE_DRIVER=s3` (atau biarkan kosong saat variabel S3 lengkap) beserta `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, dan `STORAGE_BUCKET`. Foto dan logo diunggah ke bucket; yang disimpan di database hanya nama objeknya.
 - Aplikasi tetap melayani URL `/uploads/<nama-file>` lewat proxy server (mengambil objek dari bucket), jadi bucket **tidak perlu dibuka publik** dan template tidak perlu diubah.
 - Contoh endpoint: Neon Object Storage `https://<id>.storage.<region>.aws.neon.tech` (wajib path-style, `S3_FORCE_PATH_STYLE=true`); Supabase Storage `https://<project>.supabase.co/storage/v1/s3`; AWS S3 kosongkan `AWS_ENDPOINT_URL_S3` dan isi `AWS_REGION`; Cloudflare R2 `https://<account>.r2.cloudflarestorage.com`; MinIO `http://host:9000`.

@@ -34,7 +34,8 @@ const connection = normalizeConnectionString(rawUrl, client);
 const db = knex({
   client,
   connection,
-  pool: { min: 0, max: 8 },
+  // Serverless (Vercel) memakai lebih sedikit koneksi per instance agar tidak memenuhi batas database.
+  pool: { min: 0, max: process.env.VERCEL ? 3 : 8 },
   acquireConnectionTimeout: 15000,
 });
 
