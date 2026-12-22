@@ -239,6 +239,8 @@ code { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 0.88em; ba
 .footer-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px solid rgba(255, 255, 255, 0.09); padding-top: 20px; padding-bottom: 22px; font-size: 0.84rem; color: #8fb5a5; }
 .footer-admin { color: #8fb5a5; }
 .footer-admin:hover { color: #fff; }
+.footer-credit { color: #b7d2c6; }
+.footer-credit:hover { color: #fff; }
 
 /* ============================ PAGE HEAD (PUBLIC SUBPAGES) ============================ */
 .page-head { max-width: 720px; margin-bottom: 26px; }
