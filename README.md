@@ -23,12 +23,14 @@ Satu basis kode dapat digunakan dengan **PostgreSQL, MySQL, atau MariaDB** — c
 - Pustaka QR: `qrcode` (membuat QR di server) dan `jsqr` (memindai QR di browser; disalin ke `public/vendor/jsQR.js`)
 
 **Panel admin (`/admin`)**
-- Login admin dengan password ter-hash (bcrypt)
+- Login multi-pengguna dengan password ter-hash (bcrypt) dan **role**: **Admin** (akses penuh) atau **Operator** (hanya Data Pendaftar)
 - Dashboard statistik pendaftar per status
 - Data pendaftar: pencarian, filter status, paginasi, detail lengkap, ubah status (Menunggu Verifikasi / Terverifikasi / Diterima / Ditolak), hapus, **aksi massal** (centang beberapa data lalu **Ubah Status Terpilih** ke salah satu dari 4 status atau **Hapus Terpilih**), export CSV. Semua data yang tampil mengikuti periode aktif
-- **Kelola Pilihan**: tambah, edit, hapus, dan urutkan semua pilihan formulir (agama, hobi, cita-cita, jenis tempat tinggal, transportasi, jarak rumah, hubungan wali, pendidikan, penghasilan, peminatan). Hanya **Status Sekolah** yang terkunci: Negeri & Swasta. Pilihan bersifat global untuk semua periode
-- **Periode PPDB (Tahun Ajaran)**: tambah periode baru (langsung aktif dan datanya kosong), aktifkan periode lain, hapus periode kosong. Data pendaftar, dashboard, dan statistik selalu mengikuti periode aktif; NISN/NIK unik per periode
-- Pengaturan situs: nama madrasah, alamat, kontak, **logo sekolah**, **istilah/singkatan program** (mis. PPDB, PMB, SPMB — dipakai di logo, judul, admin, dan awalan nomor pendaftaran), **zona waktu** (WIB/WITA/WIT), **status pendaftaran Dibuka / Ditutup / Terjadwal** dengan jadwal buka & tutup, aktif/nonaktif edit tanggal lahir, catatan pengumuman
+- **Kelola Pengguna** (khusus admin): tambah akun operator/admin, ubah nama & role, reset password, hapus akun. Akun admin dari `.env`, akun sendiri, dan admin terakhir dilindungi dari penghapusan/penurunan role
+- **Log Audit** (khusus admin): catatan setiap aksi admin/operator (login berhasil/gagal, logout, akses ditolak, perubahan data pendaftar, export CSV, pilihan, pengaturan, periode, pengguna) lengkap dengan waktu, role, IP, dan detail. Password tidak pernah dicatat
+- **Kelola Pilihan** (khusus admin): tambah, edit, hapus, dan urutkan semua pilihan formulir (agama, hobi, cita-cita, jenis tempat tinggal, transportasi, jarak rumah, hubungan wali, pendidikan, penghasilan, peminatan). Hanya **Status Sekolah** yang terkunci: Negeri & Swasta. Pilihan bersifat global untuk semua periode
+- **Periode PPDB (Tahun Ajaran)** (khusus admin): tambah periode baru (langsung aktif dan datanya kosong), aktifkan periode lain, hapus periode kosong. Data pendaftar, dashboard, dan statistik selalu mengikuti periode aktif; NISN/NIK unik per periode
+- **Pengaturan situs** (khusus admin): nama madrasah, alamat, kontak, **logo sekolah**, **istilah/singkatan program** (mis. PPDB, PMB, SPMB — dipakai di logo, judul, admin, dan awalan nomor pendaftaran), **zona waktu** (WIB/WITA/WIT), **status pendaftaran Dibuka / Ditutup / Terjadwal** dengan jadwal buka & tutup, aktif/nonaktif edit tanggal lahir, catatan pengumuman
 
 ## Teknologi
 

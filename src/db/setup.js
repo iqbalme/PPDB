@@ -54,7 +54,24 @@ const BUILDERS = {
     t.string('username', 64).notNullable().unique();
     t.string('password_hash', 255).notNullable();
     t.string('nama', 128).notNullable();
+    // admin = akses penuh, operator = hanya mengelola data pendaftar.
+    t.string('role', 20).notNullable().defaultTo('admin');
     t.timestamp('created_at').defaultTo(db.fn.now());
+  },
+  // Catatan aksi admin/operator (login, ubah data, pengaturan, dsb.).
+  audit_log: (t) => {
+    t.increments('id');
+    t.integer('user_id').nullable();
+    t.string('username', 64).nullable();
+    t.string('role', 20).nullable();
+    t.string('aksi', 100).notNullable();
+    t.text('detail').nullable();
+    t.string('ip', 45).nullable();
+    t.string('user_agent', 500).nullable();
+    t.timestamp('created_at').defaultTo(db.fn.now());
+    t.index(['created_at']);
+    t.index(['username']);
+    t.index(['aksi']);
   },
   pengaturan: (t) => {
     t.string('kunci', 64).primary();
@@ -197,16 +214,30 @@ async function ensureAdmin({ log = true } = {}) {
   const user = await db('users').where({ username }).first();
   if (!user) {
     const hash = await bcrypt.hash(password, 10);
-    await db('users').insert({ username, password_hash: hash, nama });
+    await db('users').insert({ username, password_hash: hash, nama, role: 'admin' });
     if (log) console.log(`[init] Akun admin "${username}" dibuat.`);
     return;
   }
   const cocok = await bcrypt.compare(password, user.password_hash);
   if (!cocok) {
     const hash = await bcrypt.hash(password, 10);
-    await db('users').where({ id: user.id }).update({ password_hash: hash, nama });
+    await db('users').where({ id: user.id }).update({ password_hash: hash, nama, role: 'admin' });
     if (log) console.log(`[init] Password admin "${username}" disinkronkan dengan .env.`);
+    return;
   }
+  // Akun dari .env selalu admin, meski sebelumnya pernah diubah rolenya.
+  if (user.role !== 'admin' || user.nama !== nama) {
+    await db('users').where({ id: user.id }).update({ role: 'admin', nama });
+  }
+}
+
+/** Database lama: tambahkan kolom users.role (akun lama dianggap admin). */
+async function tambahKolomRoleUsers({ log = true } = {}) {
+  if (await db.schema.hasColumn('users', 'role')) return;
+  await db.schema.alterTable('users', (t) => {
+    t.string('role', 20).notNullable().defaultTo('admin');
+  });
+  if (log) console.log('[init] Kolom "users.role" ditambahkan (akun lama menjadi admin).');
 }
 
 /** Baca wilayah_rows.csv (kolom: id,kode,nama) menjadi baris tabel wilayah. */
@@ -321,6 +352,7 @@ async function ensureDatabase({ log = true } = {}) {
   }
   await tambahKolomWilayahPendaftar({ log });
   await migrasiUnikPendaftarPerPeriode({ log });
+  await tambahKolomRoleUsers({ log });
   await seedWilayah({ log });
   await seedOptions();
   await seedSettings();
@@ -330,7 +362,7 @@ async function ensureDatabase({ log = true } = {}) {
 
 async function dropAll() {
   // Urutan drop memperhatikan foreign key (anak lebih dulu).
-  for (const name of ['pendaftar', 'opsi', 'opsi_kategori', 'users', 'pengaturan', 'periode', 'wilayah']) {
+  for (const name of ['audit_log', 'pendaftar', 'opsi', 'opsi_kategori', 'users', 'pengaturan', 'periode', 'wilayah']) {
     await db.schema.dropTableIfExists(name);
   }
 }

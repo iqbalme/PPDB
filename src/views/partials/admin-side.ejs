@@ -1,3 +1,7 @@
+<%
+  const adminRole = ((adminUser && adminUser.role) || 'admin') === 'admin';
+  const labelRole = ((adminUser && adminUser.role) === 'operator') ? 'Operator' : 'Admin';
+%>
 <aside class="admin-side" id="adminSide">
   <div class="admin-brand">
     <%- include('brand-mark') %>
@@ -10,17 +14,28 @@
     <a href="/admin/pendaftar" class="<%= active === 'pendaftar' ? 'active' : '' %>">
       <span class="an-ic" aria-hidden="true">☰</span> Data Pendaftar
     </a>
-    <a href="/admin/pilihan" class="<%= active === 'pilihan' ? 'active' : '' %>">
-      <span class="an-ic" aria-hidden="true">✎</span> Kelola Pilihan
-    </a>
-    <a href="/admin/pengaturan" class="<%= active === 'pengaturan' ? 'active' : '' %>">
-      <span class="an-ic" aria-hidden="true">⚙</span> Pengaturan
-    </a>
+    <% if (adminRole) { %>
+      <a href="/admin/pilihan" class="<%= active === 'pilihan' ? 'active' : '' %>">
+        <span class="an-ic" aria-hidden="true">✎</span> Kelola Pilihan
+      </a>
+      <a href="/admin/pengaturan" class="<%= active === 'pengaturan' ? 'active' : '' %>">
+        <span class="an-ic" aria-hidden="true">⚙</span> Pengaturan
+      </a>
+      <a href="/admin/pengguna" class="<%= active === 'pengguna' ? 'active' : '' %>">
+        <span class="an-ic" aria-hidden="true">◍</span> Kelola Pengguna
+      </a>
+      <a href="/admin/log" class="<%= active === 'log' ? 'active' : '' %>">
+        <span class="an-ic" aria-hidden="true">▤</span> Log Audit
+      </a>
+    <% } %>
   </nav>
   <div class="admin-user">
     <div class="admin-user-info">
       <span class="avatar" aria-hidden="true"><%= (adminUser.nama || 'A').charAt(0).toUpperCase() %></span>
-      <div><strong><%= adminUser.nama %></strong><small>@<%= adminUser.username %></small></div>
+      <div>
+        <strong><%= adminUser.nama %></strong>
+        <small>@<%= adminUser.username %> · <span class="role-tag role-<%= adminRole ? 'admin' : 'operator' %>"><%= labelRole %></span></small>
+      </div>
     </div>
     <form method="post" action="/admin/logout">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">

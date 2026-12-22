@@ -10,9 +10,12 @@ const { PENGATURAN_DEFAULTS } = require('../lib/options');
 const { hapusFoto, uploadLogo, simpanLogo } = require('../lib/upload');
 const { MAPEL, SEMESTER, MAPEL_LABEL } = require('../lib/validate');
 const { zonaValid, localValid, localKeUtc, DAFTAR_ZONA, DEFAULT_ZONA } = require('../lib/waktu');
+const { catatAudit, roleValid, roleLabel } = require('../lib/audit');
 
 const router = express.Router();
 const PAGE_SIZE = 10;
+const LOG_PAGE_SIZE = 25;
+const ADMIN_ENV_USERNAME = (process.env.ADMIN_USERNAME || 'admin').trim();
 
 function csrfCheck(req, res, next) {
   if (req.body && req.body._csrf && req.body._csrf === req.session.csrf) return next();
@@ -26,9 +29,38 @@ function setFlash(req, type, message) {
 }
 
 function wajibLogin(req, res, next) {
-  if (req.session.adminUser) return next();
-  setFlash(req, 'error', 'Silakan masuk terlebih dahulu untuk mengakses panel admin.');
-  return res.redirect('/admin/login');
+  const sesi = req.session.adminUser;
+  if (!sesi) {
+    setFlash(req, 'error', 'Silakan masuk terlebih dahulu untuk mengakses panel admin.');
+    return res.redirect('/admin/login');
+  }
+  // Segarkan data sesi dari database agar perubahan role/penghapusan akun langsung berlaku.
+  db('users').where({ id: sesi.id }).first('id', 'username', 'nama', 'role')
+    .then((user) => {
+      if (!user) {
+        req.session.adminUser = null;
+        setFlash(req, 'error', 'Akun Anda sudah tidak tersedia. Silakan masuk kembali.');
+        return res.redirect('/admin/login');
+      }
+      const role = roleValid(user.role) ? user.role : 'admin';
+      req.session.adminUser = { id: user.id, username: user.username, nama: user.nama, role };
+      res.locals.adminUser = req.session.adminUser;
+      return next();
+    })
+    .catch(next);
+}
+
+/** Hanya admin yang boleh mengelola pilihan, pengaturan, periode, pengguna, dan log. */
+function wajibAdmin(req, res, next) {
+  wajibLogin(req, res, (err) => {
+    if (err) return next(err);
+    if ((req.session.adminUser.role || 'admin') !== 'admin') {
+      catatAudit(req, 'Akses ditolak', `Mencoba membuka ${req.originalUrl} tanpa hak admin.`);
+      setFlash(req, 'error', 'Halaman ini hanya dapat diakses oleh admin.');
+      return res.redirect('/admin/pendaftar');
+    }
+    return next();
+  });
 }
 
 /* ============================ AUTENTIKASI ============================ */
@@ -47,20 +79,26 @@ router.post('/login', (req, res, next) => {
       const user = username ? await db('users').where({ username }).first() : null;
       const cocok = user ? await bcrypt.compare(password, user.password_hash) : false;
       if (!cocok) {
+        await catatAudit(req, 'Login gagal', `Percobaan masuk dengan username "${username || '-'}".`, {
+          user: { username: username || null, role: null },
+        });
         return res.status(401).render('admin/login', {
           title: 'Masuk Admin',
           old: { username },
           error: 'Username atau password salah.',
         });
       }
-      req.session.adminUser = { id: user.id, username: user.username, nama: user.nama };
+      const role = roleValid(user.role) ? user.role : 'admin';
+      req.session.adminUser = { id: user.id, username: user.username, nama: user.nama, role };
+      await catatAudit(req, 'Login', `Masuk sebagai ${roleLabel(role)}.`);
       setFlash(req, 'success', `Selamat datang, ${user.nama}.`);
       return res.redirect('/admin');
     } catch (e) { return next(e); }
   });
 });
 
-router.post('/logout', csrfCheck, (req, res) => {
+router.post('/logout', csrfCheck, async (req, res) => {
+  await catatAudit(req, 'Logout', 'Keluar dari panel admin.');
   req.session.adminUser = null;
   setFlash(req, 'success', 'Anda sudah keluar dari panel admin.');
   res.redirect('/admin/login');
@@ -210,6 +248,7 @@ router.get('/pendaftar.csv', wajibLogin, async (req, res, next) => {
       lines.push(kolom.map(([key]) => esc(nilai[key])).join(','));
     }
     const namaFile = `pendaftar-${new Date().toISOString().slice(0, 10)}.csv`;
+    await catatAudit(req, 'Export CSV pendaftar', { periode: tahunAjaran, jumlah: rows.length, q: q || null, status: status || null });
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${namaFile}"`);
     res.send(`\uFEFF${lines.join('\r\n')}\r\n`);
@@ -243,7 +282,7 @@ router.post('/pendaftar/hapus-bulk', wajibLogin, csrfCheck, async (req, res, nex
     const target = await db('pendaftar')
       .whereIn('id', ids)
       .andWhere({ tahun_ajaran: tahunAjaran })
-      .select('id', 'foto');
+      .select('id', 'nama_lengkap', 'nisn', 'foto');
     if (target.length === 0) {
       setFlash(req, 'error', 'Data pendaftar yang dipilih tidak ditemukan pada periode aktif.');
       return res.redirect(tujuan);
@@ -252,6 +291,11 @@ router.post('/pendaftar/hapus-bulk', wajibLogin, csrfCheck, async (req, res, nex
     const idTerhapus = target.map((r) => r.id);
     await db('pendaftar').whereIn('id', idTerhapus).delete();
     await Promise.all(target.map((r) => hapusFoto(r.foto)));
+    await catatAudit(req, 'Hapus pendaftar massal', {
+      periode: tahunAjaran,
+      jumlah: idTerhapus.length,
+      pendaftar: target.map((r) => ({ id: r.id, nama: r.nama_lengkap, nisn: r.nisn })),
+    });
     setFlash(req, 'success', `${idTerhapus.length} data pendaftar berhasil dihapus.`);
     return res.redirect(tujuan);
   } catch (err) { return next(err); }
@@ -297,6 +341,12 @@ router.post('/pendaftar/status-bulk', wajibLogin, csrfCheck, async (req, res, ne
 
     const idDiubah = target.map((r) => r.id);
     await db('pendaftar').whereIn('id', idDiubah).update({ status_pendaftar: Number(kode) });
+    await catatAudit(req, 'Ubah status pendaftar massal', {
+      periode: tahunAjaran,
+      jumlah: idDiubah.length,
+      status_baru: statusInfo(kode).label,
+      ids: idDiubah,
+    });
     setFlash(req, 'success', `${idDiubah.length} data pendaftar berhasil diubah statusnya menjadi "${statusInfo(kode).label}".`);
     return res.redirect(tujuan);
   } catch (err) { return next(err); }
@@ -336,6 +386,9 @@ router.post('/pendaftar/:id/status', wajibLogin, csrfCheck, async (req, res, nex
       return res.redirect('/admin/pendaftar');
     }
     await db('pendaftar').where({ id }).update({ status_pendaftar: Number(kode) });
+    await catatAudit(req, 'Ubah status pendaftar', {
+      id, nama: ada.nama_lengkap, status_baru: statusInfo(kode).label,
+    });
     setFlash(req, 'success', `Status ${ada.nama_lengkap} berhasil diubah menjadi "${statusInfo(kode).label}".`);
     return res.redirect(`/admin/pendaftar/${id}`);
   } catch (err) { return next(err); }
@@ -352,6 +405,7 @@ router.post('/pendaftar/:id/hapus', wajibLogin, csrfCheck, async (req, res, next
     }
     await db('pendaftar').where({ id }).delete();
     await hapusFoto(ada.foto);
+    await catatAudit(req, 'Hapus pendaftar', { id, nama: ada.nama_lengkap });
     setFlash(req, 'success', `Data pendaftar ${ada.nama_lengkap} berhasil dihapus.`);
     return res.redirect('/admin/pendaftar');
   } catch (err) { return next(err); }
@@ -359,7 +413,7 @@ router.post('/pendaftar/:id/hapus', wajibLogin, csrfCheck, async (req, res, next
 
 /* ============================ PILIHAN / OPSI ============================ */
 
-router.get('/pilihan', wajibLogin, async (req, res, next) => {
+router.get('/pilihan', wajibAdmin, async (req, res, next) => {
   try {
     const kategori = await ambilKategoriLengkap();
     res.render('admin/pilihan', {
@@ -370,7 +424,7 @@ router.get('/pilihan', wajibLogin, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-router.post('/pilihan/:kode/tambah', wajibLogin, csrfCheck, async (req, res, next) => {
+router.post('/pilihan/:kode/tambah', wajibAdmin, csrfCheck, async (req, res, next) => {
   try {
     const kode = req.params.kode;
     const nilai = String(req.body.nilai || '').trim();
@@ -399,6 +453,7 @@ router.post('/pilihan/:kode/tambah', wajibLogin, csrfCheck, async (req, res, nex
     const maxRow = await db('opsi').where({ kategori_kode: kode }).max({ maks: 'urutan' }).first();
     const urutan = (Number(maxRow?.maks) || 0) + 10;
     await db('opsi').insert({ kategori_kode: kode, nilai, urutan });
+    await catatAudit(req, 'Tambah pilihan', { kategori: kategori.label, nilai });
     setFlash(req, 'success', `Pilihan "${nilai}" berhasil ditambahkan ke ${kategori.label}.`);
     return res.redirect(`/admin/pilihan#${kode}`);
   } catch (err) { return next(err); }
@@ -412,7 +467,7 @@ async function ambilOpsiDanKategori(id) {
   return { opsi, kategori };
 }
 
-router.post('/pilihan/opsi/:id/ubah', wajibLogin, csrfCheck, async (req, res, next) => {
+router.post('/pilihan/opsi/:id/ubah', wajibAdmin, csrfCheck, async (req, res, next) => {
   try {
     const id = parseInt(req.params.id, 10);
     const nilai = String(req.body.nilai || '').trim();
@@ -435,12 +490,13 @@ router.post('/pilihan/opsi/:id/ubah', wajibLogin, csrfCheck, async (req, res, ne
       return res.redirect(`/admin/pilihan#${kategori.kode}`);
     }
     await db('opsi').where({ id }).update({ nilai });
+    await catatAudit(req, 'Ubah pilihan', { kategori: kategori.label, dari: opsi.nilai, menjadi: nilai });
     setFlash(req, 'success', `Pilihan "${opsi.nilai}" berhasil diubah menjadi "${nilai}".`);
     return res.redirect(`/admin/pilihan#${kategori.kode}`);
   } catch (err) { return next(err); }
 });
 
-router.post('/pilihan/opsi/:id/hapus', wajibLogin, csrfCheck, async (req, res, next) => {
+router.post('/pilihan/opsi/:id/hapus', wajibAdmin, csrfCheck, async (req, res, next) => {
   try {
     const id = parseInt(req.params.id, 10);
     const { opsi, kategori } = await ambilOpsiDanKategori(id);
@@ -453,12 +509,13 @@ router.post('/pilihan/opsi/:id/hapus', wajibLogin, csrfCheck, async (req, res, n
       return res.redirect(`/admin/pilihan#${kategori.kode}`);
     }
     await db('opsi').where({ id }).delete();
+    await catatAudit(req, 'Hapus pilihan', { kategori: kategori.label, nilai: opsi.nilai });
     setFlash(req, 'success', `Pilihan "${opsi.nilai}" berhasil dihapus dari ${kategori.label}.`);
     return res.redirect(`/admin/pilihan#${kategori.kode}`);
   } catch (err) { return next(err); }
 });
 
-router.post('/pilihan/opsi/:id/urutan', wajibLogin, csrfCheck, async (req, res, next) => {
+router.post('/pilihan/opsi/:id/urutan', wajibAdmin, csrfCheck, async (req, res, next) => {
   try {
     const id = parseInt(req.params.id, 10);
     const arah = req.body.arah === 'naik' ? -1 : 1;
@@ -483,6 +540,7 @@ router.post('/pilihan/opsi/:id/urutan', wajibLogin, csrfCheck, async (req, res, 
       await db('opsi').where({ id: susunan[i].id }).update({ urutan: (i + 1) * 10 });
     }
     setFlash(req, 'success', `Urutan pilihan "${opsi.nilai}" berhasil diperbarui.`);
+    await catatAudit(req, 'Ubah urutan pilihan', { kategori: kategori.label, nilai: opsi.nilai, arah: arah < 0 ? 'naik' : 'turun' });
     return res.redirect(`/admin/pilihan#${kategori.kode}`);
   } catch (err) { return next(err); }
 });
@@ -515,13 +573,13 @@ async function renderPengaturan(req, res, { status = 200, error = null, nilai = 
   });
 }
 
-router.get('/pengaturan', wajibLogin, async (req, res, next) => {
+router.get('/pengaturan', wajibAdmin, async (req, res, next) => {
   try {
     return await renderPengaturan(req, res);
   } catch (err) { return next(err); }
 });
 
-router.post('/pengaturan', wajibLogin, (req, res, next) => {
+router.post('/pengaturan', wajibAdmin, (req, res, next) => {
   uploadLogo.single('logo')(req, res, (uploadErr) => {
     if (uploadErr) {
       let pesan = 'Gagal mengunggah logo sekolah.';
@@ -632,6 +690,13 @@ async function simpanPengaturanHandler(req, res, next) {
     if (!adaPeriode) await db('periode').insert({ tahun_ajaran: baru.tahun_ajaran });
     if (logoLama && logoLama !== baru.logo) await hapusFoto(logoLama);
 
+    await catatAudit(req, 'Simpan pengaturan', {
+      tahun_ajaran: baru.tahun_ajaran,
+      status_pendaftaran: baru.status_pendaftaran,
+      istilah_ppdb: baru.istilah_ppdb,
+      zona_waktu: baru.zona_waktu,
+      logo_diubah: Boolean(logoBaru) || (Boolean(logoLama) && !baru.logo),
+    });
     setFlash(req, 'success', 'Pengaturan situs berhasil disimpan.');
     return res.redirect('/admin/pengaturan');
   } catch (err) {
@@ -642,7 +707,7 @@ async function simpanPengaturanHandler(req, res, next) {
 
 /* ============================ PERIODE / TAHUN AJARAN ============================ */
 
-router.post('/periode/tambah', wajibLogin, csrfCheck, async (req, res, next) => {
+router.post('/periode/tambah', wajibAdmin, csrfCheck, async (req, res, next) => {
   try {
     const ta = String(req.body.tahun_ajaran || '').trim();
     const m = /^(\d{4})\/(\d{4})$/.exec(ta);
@@ -661,12 +726,13 @@ router.post('/periode/tambah', wajibLogin, csrfCheck, async (req, res, next) => 
     }
     await db('periode').insert({ tahun_ajaran: ta });
     await simpanPengaturan({ tahun_ajaran: ta });
+    await catatAudit(req, 'Tambah periode', { tahun_ajaran: ta, diaktifkan: true });
     setFlash(req, 'success', `Periode ${res.locals.pengaturan.istilah_ppdb} ${ta} ditambahkan dan dijadikan periode aktif. Data pendaftar periode baru masih kosong; pilihan formulir tetap sama.`);
     return res.redirect('/admin/pengaturan#periode');
   } catch (err) { return next(err); }
 });
 
-router.post('/periode/:id/aktifkan', wajibLogin, csrfCheck, async (req, res, next) => {
+router.post('/periode/:id/aktifkan', wajibAdmin, csrfCheck, async (req, res, next) => {
   try {
     const id = parseInt(req.params.id, 10);
     const p = id ? await db('periode').where({ id }).first() : null;
@@ -675,12 +741,13 @@ router.post('/periode/:id/aktifkan', wajibLogin, csrfCheck, async (req, res, nex
       return res.redirect('/admin/pengaturan#periode');
     }
     await simpanPengaturan({ tahun_ajaran: p.tahun_ajaran });
+    await catatAudit(req, 'Aktifkan periode', { tahun_ajaran: p.tahun_ajaran });
     setFlash(req, 'success', `Periode aktif sekarang adalah ${p.tahun_ajaran}.`);
     return res.redirect('/admin/pengaturan#periode');
   } catch (err) { return next(err); }
 });
 
-router.post('/periode/:id/hapus', wajibLogin, csrfCheck, async (req, res, next) => {
+router.post('/periode/:id/hapus', wajibAdmin, csrfCheck, async (req, res, next) => {
   try {
     const id = parseInt(req.params.id, 10);
     const p = id ? await db('periode').where({ id }).first() : null;
@@ -701,6 +768,7 @@ router.post('/periode/:id/hapus', wajibLogin, csrfCheck, async (req, res, next) 
     }
     const aktif = res.locals.pengaturan.tahun_ajaran === p.tahun_ajaran;
     await db('periode').where({ id: p.id }).delete();
+    await catatAudit(req, 'Hapus periode', { tahun_ajaran: p.tahun_ajaran });
     if (aktif) {
       const sisa = semua.filter((x) => x.id !== p.id).sort((a, b) => b.tahun_ajaran.localeCompare(a.tahun_ajaran));
       await simpanPengaturan({ tahun_ajaran: sisa[0].tahun_ajaran });
@@ -710,6 +778,224 @@ router.post('/periode/:id/hapus', wajibLogin, csrfCheck, async (req, res, next) 
     }
     return res.redirect('/admin/pengaturan#periode');
   } catch (err) { return next(err); }
+});
+
+/* ============================ PENGGUNA (ADMIN / OPERATOR) ============================ */
+
+function normalisasiUsername(v) {
+  return String(v || '').trim().toLowerCase();
+}
+
+function usernameValid(username) {
+  return /^[a-z0-9._-]{3,32}$/.test(username);
+}
+
+function samaAdminEnv(username) {
+  return String(username || '').toLowerCase() === ADMIN_ENV_USERNAME.toLowerCase();
+}
+
+async function jumlahAdmin() {
+  const row = await db('users').where({ role: 'admin' }).count({ total: 'id' }).first();
+  return Number(row?.total || 0);
+}
+
+router.get('/pengguna', wajibAdmin, async (req, res, next) => {
+  try {
+    const users = await db('users')
+      .select('id', 'username', 'nama', 'role', 'created_at')
+      .orderBy('role', 'asc').orderBy('id', 'asc');
+    const formPengguna = req.session.formPengguna || null;
+    delete req.session.formPengguna;
+    res.render('admin/pengguna', {
+      title: 'Kelola Pengguna',
+      active: 'pengguna',
+      users,
+      formPengguna,
+      adminEnv: ADMIN_ENV_USERNAME,
+      roleLabel,
+      sesiId: req.session.adminUser.id,
+    });
+  } catch (err) { next(err); }
+});
+
+router.post('/pengguna/tambah', wajibAdmin, csrfCheck, async (req, res, next) => {
+  try {
+    const username = normalisasiUsername(req.body.username);
+    const nama = String(req.body.nama || '').trim();
+    const password = String(req.body.password || '');
+    const role = String(req.body.role || 'operator').trim();
+
+    const gagal = (pesan) => {
+      setFlash(req, 'error', pesan);
+      req.session.formPengguna = { username, nama, role };
+      return res.redirect('/admin/pengguna#tambah');
+    };
+
+    if (!usernameValid(username)) return gagal('Username harus 3-32 karakter, hanya huruf kecil, angka, titik, garis bawah, atau tanda hubung.');
+    if (nama.length < 2 || nama.length > 128) return gagal('Nama lengkap harus 2-128 karakter.');
+    if (password.length < 6) return gagal('Password minimal 6 karakter.');
+    if (Buffer.byteLength(password, 'utf8') > 72) return gagal('Password maksimal 72 byte.');
+    if (!roleValid(role)) return gagal('Role yang dipilih tidak valid.');
+
+    const sudah = await db('users').where({ username }).first('id');
+    if (sudah) return gagal(`Username "${username}" sudah dipakai.`);
+
+    const hash = await bcrypt.hash(password, 10);
+    await db('users').insert({ username, password_hash: hash, nama, role });
+    await catatAudit(req, 'Tambah pengguna', { username, nama, role });
+    setFlash(req, 'success', `Pengguna "${nama}" (@${username}) berhasil ditambahkan sebagai ${roleLabel(role)}.`);
+    return res.redirect('/admin/pengguna');
+  } catch (err) { return next(err); }
+});
+
+router.get('/pengguna/:id', wajibAdmin, async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!id) return next();
+    const user = await db('users').select('id', 'username', 'nama', 'role', 'created_at').where({ id }).first();
+    if (!user) {
+      setFlash(req, 'error', 'Pengguna tidak ditemukan.');
+      return res.redirect('/admin/pengguna');
+    }
+    res.render('admin/pengguna-edit', {
+      title: `Ubah Pengguna — ${user.nama}`,
+      active: 'pengguna',
+      user,
+      adminEnv: ADMIN_ENV_USERNAME,
+      roleLabel,
+      sesiId: req.session.adminUser.id,
+      jumlahAdmin: await jumlahAdmin(),
+    });
+  } catch (err) { next(err); }
+});
+
+router.post('/pengguna/:id/ubah', wajibAdmin, csrfCheck, async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!id) return next();
+    const user = await db('users').where({ id }).first();
+    if (!user) {
+      setFlash(req, 'error', 'Pengguna tidak ditemukan.');
+      return res.redirect('/admin/pengguna');
+    }
+    const nama = String(req.body.nama || '').trim();
+    const role = String(req.body.role || user.role).trim();
+    const password = String(req.body.password || '');
+
+    const gagal = (pesan) => {
+      setFlash(req, 'error', pesan);
+      return res.redirect(`/admin/pengguna/${id}`);
+    };
+
+    if (nama.length < 2 || nama.length > 128) return gagal('Nama lengkap harus 2-128 karakter.');
+    if (!roleValid(role)) return gagal('Role yang dipilih tidak valid.');
+    if (password && password.length < 6) return gagal('Password baru minimal 6 karakter.');
+    if (password && Buffer.byteLength(password, 'utf8') > 72) return gagal('Password baru maksimal 72 byte.');
+
+    if (samaAdminEnv(user.username) && role !== 'admin') {
+      return gagal('Akun admin dari konfigurasi (.env) harus tetap ber-role admin.');
+    }
+    if (id === req.session.adminUser.id && role !== 'admin') {
+      return gagal('Anda tidak dapat mengubah role akun sendiri menjadi operator.');
+    }
+    if (user.role === 'admin' && role !== 'admin' && (await jumlahAdmin()) <= 1) {
+      return gagal('Minimal harus ada satu admin. Tambahkan admin lain sebelum mengubah role akun ini.');
+    }
+
+    const perubahan = { nama, role };
+    if (password) perubahan.password_hash = await bcrypt.hash(password, 10);
+    await db('users').where({ id }).update(perubahan);
+
+    if (id === req.session.adminUser.id) {
+      req.session.adminUser.nama = nama;
+      req.session.adminUser.role = role;
+    }
+    await catatAudit(req, 'Ubah pengguna', {
+      id, username: user.username, nama, role_lama: user.role, role_baru: role,
+      password_diubah: Boolean(password),
+    });
+    setFlash(req, 'success', `Pengguna "${nama}" berhasil diperbarui${password ? ' beserta password barunya' : ''}.`);
+    return res.redirect('/admin/pengguna');
+  } catch (err) { return next(err); }
+});
+
+router.post('/pengguna/:id/hapus', wajibAdmin, csrfCheck, async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!id) return next();
+    const user = await db('users').where({ id }).first();
+    if (!user) {
+      setFlash(req, 'error', 'Pengguna tidak ditemukan.');
+      return res.redirect('/admin/pengguna');
+    }
+    if (id === req.session.adminUser.id) {
+      setFlash(req, 'error', 'Anda tidak dapat menghapus akun sendiri.');
+      return res.redirect('/admin/pengguna');
+    }
+    if (samaAdminEnv(user.username)) {
+      setFlash(req, 'error', 'Akun admin dari konfigurasi (.env) tidak dapat dihapus.');
+      return res.redirect('/admin/pengguna');
+    }
+    if (user.role === 'admin' && (await jumlahAdmin()) <= 1) {
+      setFlash(req, 'error', 'Minimal harus ada satu admin. Akun admin terakhir tidak dapat dihapus.');
+      return res.redirect('/admin/pengguna');
+    }
+    await db('users').where({ id }).delete();
+    await catatAudit(req, 'Hapus pengguna', { id, username: user.username, nama: user.nama, role: user.role });
+    setFlash(req, 'success', `Pengguna "${user.nama}" (@${user.username}) berhasil dihapus.`);
+    return res.redirect('/admin/pengguna');
+  } catch (err) { return next(err); }
+});
+
+/* ============================ LOG AUDIT ============================ */
+
+router.get('/log', wajibAdmin, async (req, res, next) => {
+  try {
+    const q = String(req.query.q || '').trim().slice(0, 100);
+    const role = String(req.query.role || '').trim();
+    const filterRole = roleValid(role) ? role : '';
+
+    const filterQuery = () => {
+      const query = db('audit_log');
+      if (filterRole) query.where({ role: filterRole });
+      if (q) {
+        const pola = `%${escapeLike(q.toLowerCase())}%`;
+        query.where((w) => {
+          w.whereRaw('LOWER(username) LIKE ?', [pola])
+            .orWhereRaw('LOWER(aksi) LIKE ?', [pola])
+            .orWhereRaw('LOWER(detail) LIKE ?', [pola]);
+        });
+      }
+      return query;
+    };
+
+    const countRows = await filterQuery().count({ total: 'id' });
+    const total = Number(countRows[0]?.total || 0);
+    const totalPages = Math.max(1, Math.ceil(total / LOG_PAGE_SIZE));
+    const page = Math.min(totalPages, Math.max(1, parseInt(req.query.page, 10) || 1));
+    const rows = await filterQuery()
+      .select('id', 'user_id', 'username', 'role', 'aksi', 'detail', 'ip', 'user_agent', 'created_at')
+      .orderBy('created_at', 'desc').orderBy('id', 'desc')
+      .limit(LOG_PAGE_SIZE).offset((page - 1) * LOG_PAGE_SIZE);
+
+    const params = new URLSearchParams();
+    if (q) params.set('q', q);
+    if (filterRole) params.set('role', filterRole);
+    const baseQuery = params.toString();
+
+    res.render('admin/log', {
+      title: 'Log Audit',
+      active: 'log',
+      rows,
+      q,
+      role: filterRole,
+      total,
+      page,
+      totalPages,
+      baseQuery,
+      roleLabel,
+    });
+  } catch (err) { next(err); }
 });
 
 module.exports = router;

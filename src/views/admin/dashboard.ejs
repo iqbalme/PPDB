@@ -1,4 +1,5 @@
 <%- include('../partials/admin-start', { title, active, adminUser }) %>
+<% const adminRole = ((adminUser && adminUser.role) || 'admin') === 'admin'; %>
 
 <div class="stat-grid">
   <div class="stat-card stat-total">
@@ -68,8 +69,10 @@
     </ul>
     <div class="quick-actions">
       <a href="/admin/pendaftar?status=0" class="btn btn-primary btn-block">Verifikasi Pendaftar Baru</a>
-      <a href="/admin/pilihan" class="btn btn-outline btn-block">Kelola Pilihan Formulir</a>
-      <a href="/admin/pengaturan" class="btn btn-outline btn-block">Ubah Pengaturan Situs</a>
+      <% if (adminRole) { %>
+        <a href="/admin/pilihan" class="btn btn-outline btn-block">Kelola Pilihan Formulir</a>
+        <a href="/admin/pengaturan" class="btn btn-outline btn-block">Ubah Pengaturan Situs</a>
+      <% } %>
       <a href="/admin/pendaftar.csv" class="btn btn-outline btn-block">Export Semua Data (CSV)</a>
     </div>
   </aside>

@@ -1,0 +1,81 @@
+<%- include('../partials/admin-start', { title, active, adminUser }) %>
+
+<form class="filter-bar" method="get" action="/admin/log">
+  <div class="filter-search">
+    <input type="search" name="q" value="<%= q %>" placeholder="Cari username, aksi, atau detail..." aria-label="Kata kunci log">
+  </div>
+  <select name="role" aria-label="Filter role">
+    <option value="">Semua Role</option>
+    <option value="admin" <%= role === 'admin' ? 'selected' : '' %>>Admin</option>
+    <option value="operator" <%= role === 'operator' ? 'selected' : '' %>>Operator</option>
+  </select>
+  <button type="submit" class="btn btn-primary">Terapkan</button>
+  <% if (q || role !== '') { %>
+    <a href="/admin/log" class="btn btn-outline">Reset</a>
+  <% } %>
+</form>
+
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <h2><%= total %> Catatan Aksi</h2>
+      <p class="hint">Mencatat login, logout, perubahan data pendaftar, pilihan, pengaturan, periode, dan pengguna. Log tidak pernah memuat password.</p>
+    </div>
+    <span class="muted">Halaman <%= page %> dari <%= totalPages %></span>
+  </div>
+
+  <% if (rows.length === 0) { %>
+    <div class="empty-state">
+      <strong>Belum ada catatan yang cocok.</strong>
+      <p>Aksi admin dan operator akan muncul di sini setelah dilakukan.</p>
+    </div>
+  <% } else { %>
+    <div class="table-wrap">
+      <table class="table log-table">
+        <thead>
+          <tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Detail</th><th>IP</th></tr>
+        </thead>
+        <tbody>
+          <% rows.forEach((r) => { %>
+            <tr>
+              <td class="nowrap"><%= f.formatWaktu(r.created_at) %></td>
+              <td>
+                <strong><%= r.username || '-' %></strong>
+                <small class="muted">
+                  <span class="role-tag role-<%= r.role === 'admin' ? 'admin' : 'operator' %>"><%= r.role ? roleLabel(r.role) : 'Tidak dikenal' %></span>
+                </small>
+              </td>
+              <td><%= r.aksi %></td>
+              <td class="log-detail"><%= r.detail || '-' %></td>
+              <td class="nowrap"><code><%= r.ip || '-' %></code></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+
+    <% if (totalPages > 1) { %>
+      <nav class="pagination" aria-label="Halaman log audit">
+        <% if (page > 1) { %>
+          <a href="/admin/log?<%= baseQuery ? baseQuery + '&' : '' %>page=<%= page - 1 %>" class="page-link">← Sebelumnya</a>
+        <% } else { %>
+          <span class="page-link disabled">← Sebelumnya</span>
+        <% } %>
+        <% for (let i = 1; i <= totalPages; i++) { %>
+          <% if (i === 1 || i === totalPages || Math.abs(i - page) <= 2) { %>
+            <a href="/admin/log?<%= baseQuery ? baseQuery + '&' : '' %>page=<%= i %>" class="page-num <%= i === page ? 'active' : '' %>"><%= i %></a>
+          <% } else if (Math.abs(i - page) === 3) { %>
+            <span class="page-dots">…</span>
+          <% } %>
+        <% } %>
+        <% if (page < totalPages) { %>
+          <a href="/admin/log?<%= baseQuery ? baseQuery + '&' : '' %>page=<%= page + 1 %>" class="page-link">Berikutnya →</a>
+        <% } else { %>
+          <span class="page-link disabled">Berikutnya →</span>
+        <% } %>
+      </nav>
+    <% } %>
+  <% } %>
+</section>
+
+<%- include('../partials/admin-end') %>

@@ -1,0 +1,50 @@
+<%- include('../partials/admin-start', { title, active, adminUser }) %>
+
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>Ubah Pengguna</h2>
+      <p class="hint">Username <code><%= user.username %></code> tidak dapat diubah. Kosongkan password bila tidak ingin menggantinya.</p>
+    </div>
+    <a href="/admin/pengguna" class="btn btn-sm btn-outline">← Kembali</a>
+  </div>
+
+  <form method="post" action="/admin/pengguna/<%= user.id %>/ubah" class="settings-form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="field-grid">
+      <div class="field">
+        <label for="nama">Nama Lengkap <span class="req">*</span></label>
+        <input id="nama" name="nama" type="text" maxlength="128" required value="<%= user.nama %>">
+      </div>
+      <div class="field">
+        <label for="username">Username</label>
+        <input id="username" type="text" value="<%= user.username %>" readonly>
+      </div>
+      <div class="field">
+        <label for="role">Role <span class="req">*</span></label>
+        <select id="role" name="role" required>
+          <option value="operator" <%= user.role === 'operator' ? 'selected' : '' %>>Operator — hanya Data Pendaftar</option>
+          <option value="admin" <%= user.role === 'admin' ? 'selected' : '' %>>Admin — akses penuh</option>
+        </select>
+        <% if (user.id === sesiId) { %>
+          <p class="hint">Ini akun Anda sendiri; role admin tidak dapat diturunkan menjadi operator.</p>
+        <% } else if (user.username === adminEnv) { %>
+          <p class="hint">Akun admin dari konfigurasi (.env) harus tetap ber-role admin.</p>
+        <% } else if (user.role === 'admin' && jumlahAdmin <= 1) { %>
+          <p class="hint">Ini satu-satunya akun admin; tambahkan admin lain sebelum menurunkan role.</p>
+        <% } %>
+      </div>
+      <div class="field">
+        <label for="password">Password Baru <span class="schedule-opsional">Opsional</span></label>
+        <input id="password" name="password" type="password" minlength="6" maxlength="72" autocomplete="new-password" placeholder="Kosongkan bila tidak diubah">
+        <p class="hint">Minimal 6 karakter. Isi hanya jika ingin mereset password pengguna ini.</p>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary btn-lg">Simpan Perubahan</button>
+      <a href="/admin/pengguna" class="btn btn-outline btn-lg">Batal</a>
+    </div>
+  </form>
+</section>
+
+<%- include('../partials/admin-end') %>

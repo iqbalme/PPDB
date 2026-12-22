@@ -107,7 +107,9 @@ Jika data tidak ditemukan, periksa kembali nomor pendaftaran dan NISN. Jika gamb
 3. Klik **Masuk**.
 4. Setelah berhasil, Anda berada di halaman **Dashboard**.
 
-> Mengganti password admin: ubah `ADMIN_PASSWORD` di file `.env`, lalu restart aplikasi. Password baru otomatis dipakai.
+> **Role pengguna:** **Admin** dapat membuka semua menu (Data Pendaftar, Kelola Pilihan, Pengaturan, Kelola Pengguna, Log Audit). **Operator** hanya melihat dan dapat mengelola **Data Pendaftar** (detail, ubah status, hapus, aksi massal, export CSV). Menu lain otomatis disembunyikan dan tetap ditolak server bila diakses langsung.
+
+> Mengganti password admin dari `.env`: ubah `ADMIN_PASSWORD` di file `.env`, lalu restart aplikasi. Password akun lain dapat direset dari menu **Kelola Pengguna**.
 
 ### 2.2 Melihat dashboard
 
@@ -168,7 +170,23 @@ Catatan:
 5. Klik **Simpan Pengaturan**.
 6. Jika format tidak valid (mis. jadwal tutup sebelum jadwal buka, atau zona waktu tidak dikenal), pesan kesalahan merah akan muncul dan pengaturan tidak disimpan.
 
-### 2.6 Keluar dari panel admin
+### 2.6 Kelola pengguna (khusus admin)
+
+1. Klik menu **Kelola Pengguna** di sidebar.
+2. Halaman ini menampilkan semua akun panel beserta role-nya.
+3. Untuk **menambah akun**: isi **Nama Lengkap**, **Username** (3–32 karakter huruf kecil/angka/titik/garis bawah/tanda hubung), **Password** (minimal 6 karakter), pilih role **Operator** (hanya Data Pendaftar) atau **Admin** (akses penuh), lalu klik **+ Tambah Pengguna**.
+4. Untuk **mengubah** akun: klik **Ubah** pada baris pengguna. Anda dapat mengganti nama, role, dan mengisi **Password Baru** bila ingin mereset password (kosongkan bila tidak diubah).
+5. Untuk **menghapus** akun: klik **Hapus** lalu setujui konfirmasi. Akun sendiri, akun admin dari `.env`, dan admin terakhir tidak dapat dihapus/diturunkan role-nya.
+6. Perubahan role langsung berlaku pada permintaan berikutnya, sehingga operator yang baru dijadikan admin tidak perlu menunggu lama (disarankan login ulang untuk memastikan).
+
+### 2.7 Melihat log audit (khusus admin)
+
+1. Klik menu **Log Audit** di sidebar.
+2. Setiap aksi admin/operator tercatat: waktu, pengguna, role, aksi, detail, dan IP.
+3. Gunakan kotak pencarian (username/aksi/detail) dan filter **Role**, lalu klik **Terapkan**.
+4. Catatan meliputi login berhasil/gagal, logout, akses menu yang ditolak, perubahan status/hapus/aksi massal pendaftar, export CSV, perubahan pilihan, pengaturan, periode, dan pengguna. Password tidak pernah disimpan di log.
+
+### 2.8 Keluar dari panel admin
 
 Klik tombol **Keluar** di bagian kiri bawah sidebar. Anda akan kembali ke halaman login.
 

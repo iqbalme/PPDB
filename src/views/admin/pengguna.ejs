@@ -1,0 +1,82 @@
+<%- include('../partials/admin-start', { title, active, adminUser }) %>
+
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>Daftar Pengguna Panel</h2>
+      <p class="hint"><strong>Admin</strong> dapat mengakses seluruh menu. <strong>Operator</strong> hanya dapat mengelola Data Pendaftar (lihat detail, ubah status, hapus, dan export CSV). Setiap aksi pengguna tercatat di Log Audit.</p>
+    </div>
+    <span class="badge badge-green badge-lg"><%= users.length %> pengguna</span>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table user-table">
+      <thead>
+        <tr><th>Nama</th><th>Username</th><th>Role</th><th>Dibuat</th><th></th></tr>
+      </thead>
+      <tbody>
+        <% users.forEach((u) => { const admin = u.role === 'admin'; %>
+          <tr>
+            <td>
+              <strong><%= u.nama %></strong>
+              <% if (u.id === sesiId) { %><small class="muted"> (Anda)</small><% } %>
+            </td>
+            <td><code><%= u.username %></code></td>
+            <td><span class="role-tag role-<%= admin ? 'admin' : 'operator' %>"><%= roleLabel(u.role) %></span></td>
+            <td class="nowrap"><%= u.created_at ? f.formatWaktu(u.created_at) : '-' %></td>
+            <td class="nowrap">
+              <div class="period-actions">
+                <a href="/admin/pengguna/<%= u.id %>" class="btn btn-sm btn-outline">Ubah</a>
+                <form method="post" action="/admin/pengguna/<%= u.id %>/hapus" class="inline-form" data-confirm="Hapus pengguna <%= u.nama %> (@<%= u.username %>)? Tindakan ini tidak dapat dibatalkan.">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button type="submit" class="btn btn-sm btn-danger-soft" <%= (u.id === sesiId || u.username === adminEnv || (admin && users.filter((x) => x.role === 'admin').length <= 1)) ? 'disabled' : '' %> title="<%= u.id === sesiId ? 'Tidak dapat menghapus akun sendiri' : (u.username === adminEnv ? 'Akun admin dari .env tidak dapat dihapus' : 'Hapus pengguna') %>">Hapus</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="tambah">
+  <div class="panel-head">
+    <div>
+      <h2>Tambah Pengguna</h2>
+      <p class="hint">Buat akun operator baru atau admin tambahan. Operator hanya bisa mengakses Data Pendaftar.</p>
+    </div>
+  </div>
+
+  <form method="post" action="/admin/pengguna/tambah" class="settings-form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="field-grid">
+      <div class="field">
+        <label for="nama">Nama Lengkap <span class="req">*</span></label>
+        <input id="nama" name="nama" type="text" maxlength="128" required value="<%= formPengguna ? formPengguna.nama : '' %>">
+      </div>
+      <div class="field">
+        <label for="username">Username <span class="req">*</span></label>
+        <input id="username" name="username" type="text" maxlength="32" pattern="[a-z0-9._\-]{3,32}" required autocomplete="off" value="<%= formPengguna ? formPengguna.username : '' %>">
+        <p class="hint">3–32 karakter: huruf kecil, angka, titik, garis bawah, atau tanda hubung.</p>
+      </div>
+      <div class="field">
+        <label for="password">Password <span class="req">*</span></label>
+        <input id="password" name="password" type="password" minlength="6" maxlength="72" required autocomplete="new-password">
+        <p class="hint">Minimal 6 karakter. Password tidak pernah ditampilkan atau dicatat di log.</p>
+      </div>
+      <div class="field">
+        <label for="role">Role <span class="req">*</span></label>
+        <select id="role" name="role" required>
+          <option value="operator" <%= !formPengguna || formPengguna.role !== 'admin' ? 'selected' : '' %>>Operator — hanya Data Pendaftar</option>
+          <option value="admin" <%= formPengguna && formPengguna.role === 'admin' ? 'selected' : '' %>>Admin — akses penuh</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary btn-lg">+ Tambah Pengguna</button>
+    </div>
+  </form>
+</section>
+
+<%- include('../partials/admin-end') %>

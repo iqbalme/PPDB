@@ -17,7 +17,8 @@
 - `src/db/knex.js` = koneksi & deteksi driver (pg / mysql2)
 - `src/db/setup.js` = definisi tabel + seed idempoten
 - `src/routes/public.js` = halaman publik & pendaftaran
-- `src/routes/admin.js` = autentikasi & CRUD admin
+- `src/routes/admin.js` = autentikasi, guard role admin/operator, CRUD admin, pengguna & log audit
+- `src/lib/audit.js` = pencatat aksi admin/operator (best-effort, tanpa password)
 - `src/routes/wilayah.js` = API pilihan wilayah bertingkat (`/api/wilayah`, `/api/wilayah/:kode/anak`)
 - `src/lib/` = opsi default, validasi, wilayah, helper, upload
 - `src/views/` = template EJS (public, admin, partials)
