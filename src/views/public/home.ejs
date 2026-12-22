@@ -1,0 +1,120 @@
+<%- include('../partials/head', { title, bodyClass: 'page-home' }) %>
+<%- include('../partials/nav') %>
+
+<main>
+  <section class="hero">
+    <div class="hero-bg" aria-hidden="true"></div>
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <span class="eyebrow"><span class="dot"></span> Tahun Ajaran <%= pengaturan.tahun_ajaran %></span>
+        <h1>Penerimaan Peserta Didik Baru <span class="hl"><%= pengaturan.nama_madrasah %></span></h1>
+        <p class="lead">Daftar secara daring, lengkapi data dengan benar, dan pantau status seleksi Anda kapan saja. Prosesnya cepat dan tanpa perlu antre.</p>
+        <div class="hero-actions">
+          <% if (statusPendaftaran.buka) { %>
+            <a href="/daftar" class="btn btn-lg btn-accent">Daftar Sekarang <span aria-hidden="true">→</span></a>
+          <% } else { %>
+            <span class="pill pill-closed">Pendaftaran Sedang Ditutup</span>
+          <% } %>
+          <a href="/status" class="btn btn-lg btn-ghost-light">Cek Status Pendaftaran</a>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-pill">
+            <strong><%= total %></strong>
+            <span>pendaftar tahun ajaran ini</span>
+          </div>
+          <div class="stat-pill">
+            <strong>100%</strong>
+            <span>online, tanpa antre</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-card" aria-label="Alur pendaftaran singkat">
+        <div class="hero-card-head">
+          <span class="badge-soft">Alur Pendaftaran</span>
+          <h3>Hanya 3 langkah mudah</h3>
+        </div>
+        <ol class="flow-list">
+          <li>
+            <span class="flow-num">1</span>
+            <div><strong>Isi formulir pendaftaran</strong><p>Siapkan NISN, NIK, No. KK, data orang tua, dan nilai rapor semester 1–5.</p></div>
+          </li>
+          <li>
+            <span class="flow-num">2</span>
+            <div><strong>Simpan nomor pendaftaran</strong><p>Setelah terkirim, Anda langsung mendapatkan nomor pendaftaran unik.</p></div>
+          </li>
+          <li>
+            <span class="flow-num">3</span>
+            <div><strong>Pantau status seleksi</strong><p>Gunakan nomor pendaftaran dan NISN untuk mengecek hasil verifikasi panitia.</p></div>
+          </li>
+        </ol>
+        <a href="/status" class="hero-card-link">Sudah mendaftar? Cek status di sini →</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <span class="kicker">Pilihan Peminatan</span>
+        <h2>Temukan jalur peminatan yang sesuai</h2>
+        <p>Pilih satu peminatan saat mengisi formulir pendaftaran. Pastikan pilihan sesuai minat dan rencana studi Anda.</p>
+      </div>
+      <div class="peminatan-grid">
+        <% (opsi.peminatan || []).forEach((o, i) => { %>
+          <article class="peminatan-card peminatan-<%= i % 4 %>">
+            <span class="peminatan-mark" aria-hidden="true"><%= o.nilai.charAt(0) %></span>
+            <h3><%= o.nilai %></h3>
+            <p><%= i === 0 ? 'Fokus pada fisika, kimia, biologi, dan matematika untuk jalur sains dan teknologi.' : (i === 1 ? 'Pelajari ekonomi, geografi, sosiologi, dan sejarah untuk memahami masyarakat.' : 'Perdalam bahasa, sastra, dan budaya untuk jalur humaniora.') %></p>
+          </article>
+        <% }); %>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt">
+    <div class="container">
+      <div class="section-head">
+        <span class="kicker">Alur &amp; Ketentuan</span>
+        <h2>Hal yang perlu disiapkan</h2>
+      </div>
+      <div class="prep-grid">
+        <div class="prep-card">
+          <h3>Dokumen &amp; data</h3>
+          <ul class="check-list">
+            <li>NISN (10 digit) dan NIK calon peserta didik (16 digit)</li>
+            <li>Nomor KK (16 digit) dan No. KIP bila memiliki</li>
+            <li>NIK, tanggal lahir, agama, pekerjaan, dan pendidikan orang tua</li>
+            <li>Nilai rapor Bahasa Indonesia, IPA, IPS, dan Matematika semester 1–5</li>
+            <li>NPSN, nama, status, dan alamat sekolah asal</li>
+          </ul>
+        </div>
+        <div class="prep-card">
+          <h3>Informasi penting</h3>
+          <p class="prep-note"><%= pengaturan.catatan_pengumuman %></p>
+          <div class="prep-contact">
+            <div><span>Alamat</span><strong><%= pengaturan.alamat_madrasah %></strong></div>
+            <div><span>Telepon</span><strong><%= pengaturan.telepon %></strong></div>
+            <div><span>Email</span><strong><%= pengaturan.email %></strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-band">
+    <div class="container cta-inner">
+      <div>
+        <h2>Siap menjadi bagian dari <%= pengaturan.nama_madrasah %>?</h2>
+        <p>Isi formulir pendaftaran sekarang. Butuh bantuan? Hubungi panitia pada kontak di atas.</p>
+      </div>
+      <% if (statusPendaftaran.buka) { %>
+        <a href="/daftar" class="btn btn-lg btn-accent">Mulai Daftar</a>
+      <% } else { %>
+        <a href="/status" class="btn btn-lg btn-accent">Cek Status Saya</a>
+      <% } %>
+    </div>
+  </section>
+</main>
+
+<%- include('../partials/footer') %>

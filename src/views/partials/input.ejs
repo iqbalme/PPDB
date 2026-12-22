@@ -1,0 +1,18 @@
+<%
+  const _val = old && old[name] !== undefined && old[name] !== null ? String(old[name]) : '';
+  const _type = typeof type !== 'undefined' ? type : 'text';
+  const _required = typeof required !== 'undefined' ? required : true;
+  const _full = typeof full !== 'undefined' ? full : false;
+  const _attrs = typeof attrs !== 'undefined' ? attrs : '';
+  const _placeholder = typeof placeholder !== 'undefined' ? placeholder : '';
+  const _autocomplete = typeof autocomplete !== 'undefined' ? autocomplete : 'off';
+  const _disabled = typeof disabled !== 'undefined' && disabled;
+%>
+<div class="field <%= _full ? 'field-full' : '' %> <%= error ? 'has-error' : '' %>">
+  <label for="f-<%= name %>"><%= label %><% if (_required) { %> <span class="req">*</span><% } %></label>
+  <input id="f-<%= name %>" name="<%= name %>" type="<%= _type %>" value="<%= _val %>"
+    <%= _required ? 'required' : '' %> <%= _disabled ? 'disabled' : '' %> <%= _attrs %> autocomplete="<%= _autocomplete %>"
+    <% if (_placeholder) { %>placeholder="<%= _placeholder %>"<% } %>>
+  <% if (error) { %><p class="error-text"><%= error %></p><% } %>
+  <% if (typeof hint !== 'undefined' && hint) { %><p class="hint"><%= hint %></p><% } %>
+</div>

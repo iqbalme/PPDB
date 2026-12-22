@@ -1,0 +1,118 @@
+<%- include('../partials/admin-start', { title, active, adminUser }) %>
+
+<form class="filter-bar" method="get" action="/admin/pendaftar">
+  <div class="filter-search">
+    <input type="search" name="q" value="<%= q %>" placeholder="Cari nama, NISN, NIK, no. pendaftaran, sekolah..." aria-label="Kata kunci pencarian">
+  </div>
+  <select name="status" aria-label="Filter status">
+    <option value="">Semua Status</option>
+    <% statusList.forEach((s) => { %>
+      <option value="<%= s.kode %>" <%= status === String(s.kode) ? 'selected' : '' %>><%= s.label %></option>
+    <% }); %>
+  </select>
+  <button type="submit" class="btn btn-primary">Terapkan</button>
+  <% if (q || status !== '') { %>
+    <a href="/admin/pendaftar" class="btn btn-outline">Reset</a>
+  <% } %>
+  <a href="/admin/pendaftar.csv<%= baseQuery ? '?' + baseQuery : '' %>" class="btn btn-outline push-right">⬇ Export CSV</a>
+</form>
+
+<form id="formHapusBulk" method="post" action="/admin/pendaftar/hapus-bulk">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <input type="hidden" name="q" value="<%= q %>">
+  <input type="hidden" name="status" value="<%= status %>">
+  <input type="hidden" name="page" value="<%= page %>">
+</form>
+
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <h2><%= total %> Pendaftar Ditemukan</h2>
+      <p class="hint">Periode aktif <strong><%= tahunAjaran %></strong>. Centang beberapa data untuk mengubah status atau menghapus sekaligus.</p>
+    </div>
+    <div class="panel-head-actions">
+      <% if (total > 0) { %>
+        <span class="muted">Halaman <%= page %> dari <%= totalPages %></span>
+        <div class="bulk-actions">
+          <select name="status_baru" form="formHapusBulk" aria-label="Status baru untuk data terpilih" data-bulk-status>
+            <% statusList.forEach((s) => { %>
+              <option value="<%= s.kode %>"><%= s.label %></option>
+            <% }); %>
+          </select>
+          <button type="submit" form="formHapusBulk" formaction="/admin/pendaftar/status-bulk" class="btn btn-sm btn-primary" data-bulk-status-button disabled>Ubah Status Terpilih</button>
+          <button type="submit" form="formHapusBulk" formaction="/admin/pendaftar/hapus-bulk" class="btn btn-sm btn-danger-soft" data-confirm="Hapus data pendaftar yang dipilih? Tindakan ini tidak dapat dibatalkan." data-bulk-delete disabled>Hapus Terpilih (<span data-bulk-count>0</span>)</button>
+        </div>
+      <% } %>
+    </div>
+  </div>
+
+  <% if (rows.length === 0) { %>
+    <div class="empty-state">
+      <strong>Tidak ada data pendaftar yang cocok.</strong>
+      <p>Coba ubah kata kunci pencarian atau filter status. Data periode lain dapat dilihat dengan mengaktifkan periode tersebut di Pengaturan.</p>
+    </div>
+  <% } else { %>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="check-cell">
+              <input type="checkbox" data-check-all aria-label="Pilih semua pendaftar di halaman ini">
+            </th>
+            <th>No. Pendaftaran</th>
+            <th>Nama &amp; NISN</th>
+            <th>Sekolah Asal</th>
+            <th>Status</th>
+            <th>Waktu Daftar</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% rows.forEach((r) => { const st = f.statusInfo(r.status_pendaftar); %>
+            <tr>
+              <td class="check-cell">
+                <input type="checkbox" name="ids" value="<%= r.id %>" form="formHapusBulk" data-row-check aria-label="Pilih <%= r.nama_lengkap %>">
+              </td>
+              <td><a href="/admin/pendaftar/<%= r.id %>" class="ref-link"><%= r.reference_id %></a></td>
+              <td>
+                <a href="/admin/pendaftar/<%= r.id %>" class="name-link"><%= r.nama_lengkap %></a>
+                <small class="muted">NISN <%= r.nisn %></small>
+              </td>
+              <td>
+                <%= r.nama_sekolah %>
+                <small class="muted"><%= r.status_sekolah %></small>
+              </td>
+              <td><span class="badge badge-<%= st.kelas %>"><%= st.label %></span></td>
+              <td class="nowrap"><%= f.formatWaktu(r.waktu_pendaftaran) %></td>
+              <td class="nowrap"><a href="/admin/pendaftar/<%= r.id %>" class="btn btn-sm btn-outline">Detail</a></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+
+    <% if (totalPages > 1) { %>
+      <nav class="pagination" aria-label="Halaman data pendaftar">
+        <% if (page > 1) { %>
+          <a href="/admin/pendaftar?<%= baseQuery ? baseQuery + '&' : '' %>page=<%= page - 1 %>" class="page-link">← Sebelumnya</a>
+        <% } else { %>
+          <span class="page-link disabled">← Sebelumnya</span>
+        <% } %>
+        <% for (let i = 1; i <= totalPages; i++) { %>
+          <% if (i === 1 || i === totalPages || Math.abs(i - page) <= 2) { %>
+            <a href="/admin/pendaftar?<%= baseQuery ? baseQuery + '&' : '' %>page=<%= i %>" class="page-num <%= i === page ? 'active' : '' %>"><%= i %></a>
+          <% } else if (Math.abs(i - page) === 3) { %>
+            <span class="page-dots">…</span>
+          <% } %>
+        <% } %>
+        <% if (page < totalPages) { %>
+          <a href="/admin/pendaftar?<%= baseQuery ? baseQuery + '&' : '' %>page=<%= page + 1 %>" class="page-link">Berikutnya →</a>
+        <% } else { %>
+          <span class="page-link disabled">Berikutnya →</span>
+        <% } %>
+      </nav>
+    <% } %>
+  <% } %>
+</section>
+
+<%- include('../partials/admin-end') %>

@@ -1,0 +1,33 @@
+<%- include('../partials/head', { title, bodyClass: 'page-info' }) %>
+<%- include('../partials/nav') %>
+
+<main class="status-page">
+  <div class="container narrow">
+    <article class="info-card" data-pendaftaran-tutup>
+      <div class="info-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      </div>
+      <h1>Pendaftaran Sedang Ditutup</h1>
+      <% if (statusPendaftaran.alasan === 'belum_dibuka' && statusPendaftaran.jadwalBukaTeks) { %>
+        <p>Pendaftaran peserta didik baru untuk tahun ajaran <strong><%= pengaturan.tahun_ajaran %></strong> belum dibuka.</p>
+        <p>Pendaftaran dijadwalkan dibuka pada <strong><%= statusPendaftaran.jadwalBukaTeks %></strong><% if (statusPendaftaran.alasan === 'belum_dibuka' && statusPendaftaran.jadwalTutupTeks) { %> dan ditutup pada <strong><%= statusPendaftaran.jadwalTutupTeks %></strong><% } %>.</p>
+      <% } else if (statusPendaftaran.alasan === 'sudah_ditutup' && statusPendaftaran.jadwalTutupTeks) { %>
+        <p>Mohon maaf, pendaftaran peserta didik baru untuk tahun ajaran <strong><%= pengaturan.tahun_ajaran %></strong> sudah ditutup.</p>
+        <p>Jadwal penutupan pendaftaran: <strong><%= statusPendaftaran.jadwalTutupTeks %></strong>.</p>
+      <% } else { %>
+        <p>Mohon maaf, pendaftaran peserta didik baru untuk tahun ajaran <strong><%= pengaturan.tahun_ajaran %></strong> saat ini tidak dibuka.</p>
+      <% } %>
+      <p>Silakan hubungi panitia untuk informasi lebih lanjut:</p>
+      <ul class="contact-list">
+        <li><strong>Telepon:</strong> <%= pengaturan.telepon %></li>
+        <li><strong>Email:</strong> <%= pengaturan.email %></li>
+        <li><strong>Alamat:</strong> <%= pengaturan.alamat_madrasah %></li>
+      </ul>
+      <div class="success-actions">
+        <a href="/" class="btn btn-primary">Kembali ke Beranda</a>
+      </div>
+    </article>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,188 @@
+<%- include('../partials/admin-start', { title, active, adminUser }) %>
+
+<% if (error) { %>
+  <div class="alert alert-error" role="alert"><p><%= error %></p></div>
+<% } %>
+
+<section class="panel" id="periode">
+  <div class="panel-head">
+    <div>
+      <h2>Periode <%= nilai.istilah_ppdb || 'PPDB' %> (Tahun Ajaran)</h2>
+      <p class="hint">Data pendaftar, statistik, dan dashboard hanya menampilkan periode yang aktif. Menambah periode baru akan mengaktifkannya dan datanya masih kosong. Pilihan formulir (agama, hobi, dll.) tetap global untuk semua periode.</p>
+    </div>
+    <span class="badge badge-green badge-lg">Aktif: <%= nilai.tahun_ajaran %></span>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table period-table">
+      <thead>
+        <tr><th>Tahun Ajaran</th><th>Data Pendaftar</th><th>Status</th><th>Aksi</th></tr>
+      </thead>
+      <tbody>
+        <% periode.forEach((p) => { const aktif = p.tahun_ajaran === nilai.tahun_ajaran; const jumlah = jumlahPeriode[p.tahun_ajaran] || 0; %>
+          <tr>
+            <td><strong><%= p.tahun_ajaran %></strong></td>
+            <td><%= jumlah %> pendaftar</td>
+            <td>
+              <% if (aktif) { %>
+                <span class="badge badge-green">Aktif</span>
+              <% } else { %>
+                <span class="badge badge-lock">Tidak aktif</span>
+              <% } %>
+            </td>
+            <td class="nowrap">
+              <div class="period-actions">
+                <% if (!aktif) { %>
+                  <form method="post" action="/admin/periode/<%= p.id %>/aktifkan" class="inline-form">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button type="submit" class="btn btn-sm btn-primary">Aktifkan</button>
+                  </form>
+                <% } %>
+                <form method="post" action="/admin/periode/<%= p.id %>/hapus" class="inline-form" data-confirm="Hapus periode <%= p.tahun_ajaran %>? Tindakan ini tidak dapat dibatalkan.">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button type="submit" class="btn btn-sm btn-danger-soft" <%= jumlah > 0 ? 'disabled' : '' %> title="<%= jumlah > 0 ? 'Periode masih memiliki data pendaftar' : 'Hapus periode' %>">Hapus</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+
+  <form method="post" action="/admin/periode/tambah" class="add-form period-add">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="text" name="tahun_ajaran" placeholder="2027/2028" pattern="\d{4}/\d{4}" maxlength="9" required aria-label="Tahun ajaran baru">
+    <button type="submit" class="btn btn-primary">+ Tambah &amp; Aktifkan Periode</button>
+  </form>
+  <p class="hint">Format YYYY/YYYY dan berurutan, contoh <code>2027/2028</code>. Periode yang masih memiliki data pendaftar tidak dapat dihapus — hapus dulu datanya lewat menu Data Pendaftar (tersedia hapus massal dan ubah status massal), lalu hapus periodenya.</p>
+</section>
+
+<form method="post" action="/admin/pengaturan" enctype="multipart/form-data" class="panel settings-form">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+  <div class="panel-head"><h2>Identitas Madrasah</h2></div>
+  <div class="field-grid">
+    <div class="field field-full">
+      <label for="logo">Logo Sekolah</label>
+      <div class="logo-setting">
+        <div class="logo-preview">
+          <% if (nilai.logo) { %>
+            <img src="/uploads/<%= encodeURIComponent(nilai.logo) %>" alt="Logo sekolah saat ini">
+          <% } else { %>
+            <span class="logo-empty">Belum ada logo</span>
+          <% } %>
+        </div>
+        <div class="logo-controls">
+          <input id="logo" name="logo" type="file" accept="image/jpeg,image/png,image/webp">
+          <p class="hint">Format JPG, PNG, atau WEBP. Jika diunggah, logo ini menggantikan logo bawaan di header, footer, halaman masuk admin, dan panel admin.</p>
+          <% if (nilai.logo) { %>
+            <label class="check-inline"><input type="checkbox" name="hapus_logo" value="1"> Hapus logo sekolah (kembali ke logo bawaan)</label>
+          <% } %>
+        </div>
+      </div>
+    </div>
+    <div class="field field-full">
+      <label for="nama_madrasah">Nama Madrasah / Sekolah <span class="req">*</span></label>
+      <input id="nama_madrasah" name="nama_madrasah" type="text" value="<%= nilai.nama_madrasah %>" maxlength="120" required>
+    </div>
+    <div class="field field-full">
+      <label for="alamat_madrasah">Alamat <span class="req">*</span></label>
+      <textarea id="alamat_madrasah" name="alamat_madrasah" rows="2" maxlength="500" required><%= nilai.alamat_madrasah %></textarea>
+    </div>
+    <div class="field">
+      <label for="telepon">Telepon</label>
+      <input id="telepon" name="telepon" type="text" value="<%= nilai.telepon %>" maxlength="50">
+    </div>
+    <div class="field">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" value="<%= nilai.email %>" maxlength="100">
+    </div>
+  </div>
+
+  <div class="panel-head panel-head-gap"><h2>Pendaftaran</h2></div>
+  <div class="field-grid">
+    <div class="field field-full">
+      <label for="istilah_ppdb">Istilah / Singkatan Program <span class="req">*</span></label>
+      <input id="istilah_ppdb" name="istilah_ppdb" type="text" value="<%= nilai.istilah_ppdb || 'PPDB' %>" maxlength="16" pattern="[A-Za-z0-9]{2,16}" required>
+      <p class="hint">Tampil di logo, judul tab, halaman admin, dan menjadi awalan nomor pendaftaran baru. Bisa diubah sesuai program, misalnya <strong>PPDB</strong>, <strong>PMB</strong>, <strong>SPMB</strong>, atau <strong>PSB</strong>. Hanya huruf dan angka, 2–16 karakter; otomatis diubah ke huruf kapital.</p>
+    </div>
+    <div class="field">
+      <label for="tahun_ajaran">Periode / Tahun Ajaran Aktif</label>
+      <input id="tahun_ajaran" name="tahun_ajaran" type="text" value="<%= nilai.tahun_ajaran %>" maxlength="9" pattern="\d{4}/\d{4}" readonly>
+      <p class="hint">Untuk menambah, mengaktifkan, atau menghapus periode, gunakan panel <a href="#periode">Periode <%= nilai.istilah_ppdb || 'PPDB' %></a> di atas.</p>
+    </div>
+    <div class="field">
+      <label for="zona_waktu">Zona Waktu <span class="req">*</span></label>
+      <select id="zona_waktu" name="zona_waktu" required>
+        <% const zonaTerpilih = nilai.zona_waktu || 'Asia/Jakarta'; %>
+        <% const zonaAdaDiDaftar = daftarZona.some((z) => z.kode === zonaTerpilih); %>
+        <% if (!zonaAdaDiDaftar) { %>
+          <option value="<%= zonaTerpilih %>" selected><%= zonaTerpilih %></option>
+        <% } %>
+        <% daftarZona.forEach((z) => { %>
+          <option value="<%= z.kode %>" <%= z.kode === zonaTerpilih ? 'selected' : '' %>><%= z.label %></option>
+        <% }); %>
+      </select>
+      <p class="hint">Semua tampilan waktu (waktu daftar, jadwal buka/tutup, dan tanggal di CSV) mengikuti zona waktu ini.</p>
+    </div>
+    <div class="field field-full">
+      <label for="status_pendaftaran">Status Pendaftaran <span class="req">*</span></label>
+      <select id="status_pendaftaran" name="status_pendaftaran" required>
+        <option value="dibuka" <%= nilai.status_pendaftaran === 'dibuka' ? 'selected' : '' %>>Dibuka — pendaftar bisa mengisi formulir</option>
+        <option value="ditutup" <%= nilai.status_pendaftaran === 'ditutup' ? 'selected' : '' %>>Ditutup — halaman /daftar dan /status menampilkan pemberitahuan</option>
+        <option value="terjadwal" <%= nilai.status_pendaftaran === 'terjadwal' ? 'selected' : '' %>>Terjadwal — buka/tutup mengikuti jadwal di bawah</option>
+      </select>
+      <p class="hint">Status saat ini: <strong><%= statusPendaftaran.label %></strong>. Saat ditutup, halaman <code>/daftar</code> dan <code>/status</code> sama-sama menampilkan pemberitahuan bahwa pendaftaran sedang ditutup.</p>
+    </div>
+    <div class="field field-full schedule-box" data-schedule-box>
+      <div class="schedule-head">
+        <div class="schedule-title">
+          <span class="schedule-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="M12 14v2.5l1.8 1"/></svg>
+          </span>
+          <div>
+            <strong>Jadwal Pendaftaran</strong>
+            <small>Hanya berlaku saat Status Pendaftaran dipilih <b>Terjadwal</b>.</small>
+          </div>
+        </div>
+        <span class="schedule-tz" data-schedule-tz>Zona waktu: <%= nilai.zona_waktu %> (<%= statusPendaftaran.labelZona %>)</span>
+      </div>
+      <div class="field-grid schedule-grid">
+        <div class="field">
+          <label for="jadwal_buka">Jadwal Buka <span class="schedule-opsional">Opsional</span></label>
+          <input id="jadwal_buka" name="jadwal_buka" type="datetime-local" value="<%= nilai.jadwal_buka || '' %>">
+        </div>
+        <div class="field">
+          <label for="jadwal_tutup">Jadwal Tutup <span class="schedule-opsional">Opsional</span></label>
+          <input id="jadwal_tutup" name="jadwal_tutup" type="datetime-local" value="<%= nilai.jadwal_tutup || '' %>">
+        </div>
+      </div>
+      <ul class="schedule-rules">
+        <li><strong>Keduanya diisi</strong> — pendaftaran buka di antara jadwal buka dan jadwal tutup.</li>
+        <li><strong>Hanya jadwal buka</strong> — tertutup sebelum waktunya, lalu terbuka sampai ditutup manual.</li>
+        <li><strong>Hanya jadwal tutup</strong> — terbuka terus sampai jadwal tutup tercapai.</li>
+      </ul>
+    </div>
+    <div class="field">
+      <label for="tanggal_lahir_aktif">Tanggal Lahir Bisa Diedit <span class="req">*</span></label>
+      <select id="tanggal_lahir_aktif" name="tanggal_lahir_aktif" required>
+        <option value="1" <%= nilai.tanggal_lahir_aktif !== '0' ? 'selected' : '' %>>Aktif — terisi otomatis dari NIK dan tetap bisa diedit</option>
+        <option value="0" <%= nilai.tanggal_lahir_aktif === '0' ? 'selected' : '' %>>Nonaktif — dikunci dan selalu dihitung dari NIK</option>
+      </select>
+      <p class="hint">Berlaku untuk tanggal lahir siswa, ayah, ibu, dan wali. Tanggal lahir selalu dihitung otomatis dari NIK yang valid; bila nonaktif, kolom tanggal lahir dinonaktifkan dan isian data diri siswa baru terbuka setelah NIK valid.</p>
+    </div>
+    <div class="field field-full">
+      <label for="catatan_pengumuman">Catatan / Informasi untuk Pendaftar</label>
+      <textarea id="catatan_pengumuman" name="catatan_pengumuman" rows="4" maxlength="1000"><%= nilai.catatan_pengumuman %></textarea>
+      <p class="hint">Tampil di halaman beranda dan halaman setelah pendaftaran berhasil. Maksimal 1000 karakter.</p>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary btn-lg">Simpan Pengaturan</button>
+    <a href="/admin" class="btn btn-outline btn-lg">Batal</a>
+  </div>
+</form>
+
+<%- include('../partials/admin-end') %>

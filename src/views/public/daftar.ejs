@@ -1,0 +1,290 @@
+<%- include('../partials/head', { title, bodyClass: 'page-daftar' }) %>
+<%- include('../partials/nav') %>
+
+<%
+  const errorList = Object.entries(errors || {});
+  const mapelLabel = { bhs_indo: 'Bahasa Indonesia', ipa: 'IPA', ips: 'IPS', matematika: 'Matematika' };
+  const mapelUrut = ['bhs_indo', 'ipa', 'ips', 'matematika'];
+  const semesterUrut = [1, 2, 3, 4, 5];
+  const nilaiErrors = errorList.filter(([k]) => k.startsWith('nilai_smst'));
+  const tglLahirAktif = pengaturan.tanggal_lahir_aktif !== '0';
+  const waliIkut = old.hubungan_dengan_wali === 'Ayah' || old.hubungan_dengan_wali === 'Ibu';
+%>
+
+<main class="form-page">
+  <div class="container">
+    <div class="page-head">
+      <span class="kicker">Formulir Pendaftaran · Tahun Ajaran <%= pengaturan.tahun_ajaran %></span>
+      <h1>Pendaftaran Peserta Didik Baru</h1>
+      <p>Lengkapi semua kolom bertanda <span class="req">*</span> dengan data yang benar. Perubahan data setelah dikirim hanya dapat dilakukan melalui panitia.</p>
+    </div>
+
+    <% if (errorList.length > 0) { %>
+      <div class="alert alert-error" role="alert">
+        <strong>Pendaftaran belum terkirim.</strong>
+        <p>Ada <%= errorList.length %> isian yang perlu diperbaiki. Periksa pesan berwarna merah pada formulir di bawah.</p>
+        <% if (errors.umum) { %><p><%= errors.umum %></p><% } %>
+      </div>
+    <% } %>
+
+    <nav class="step-nav" aria-label="Bagian formulir" data-step-nav>
+      <a href="#diri" class="active"><span>1</span> Data Diri</a>
+      <a href="#tinggal"><span>2</span> Tempat Tinggal</a>
+      <a href="#orangtua"><span>3</span> Orang Tua &amp; Wali</a>
+      <a href="#nilai"><span>4</span> Nilai Rapor</a>
+      <a href="#sekolah"><span>5</span> Sekolah Asal</a>
+    </nav>
+
+    <form id="formPendaftaran" action="/daftar" method="post" enctype="multipart/form-data" data-tanggal-lahir-aktif="<%= tglLahirAktif ? '1' : '0' %>">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+      <!-- ================= 1. DATA DIRI ================= -->
+      <section class="form-card" id="diri" data-section>
+        <div class="form-card-head">
+          <span class="step-badge">1</span>
+          <div>
+            <h2>Data Diri Calon Peserta Didik</h2>
+            <p>Isi sesuai dokumen resmi seperti Kartu Keluarga, KTP, atau rapor.</p>
+          </div>
+        </div>
+        <p class="nik-gate-note" data-nik-gate-note hidden>Masukkan <strong>NIK</strong> yang valid terlebih dahulu. Tanggal lahir akan terisi otomatis dari NIK, lalu isian lainnya terbuka.</p>
+        <div class="field-grid">
+          <%- include('../partials/input', { name: 'nama_lengkap', label: 'Nama Lengkap', old, error: errors.nama_lengkap, required: true, full: true, placeholder: 'Sesuai ijazah/rapor', attrs: 'maxlength="256" autocomplete="name"' }) %>
+          <%- include('../partials/input', { name: 'nisn', label: 'NISN', old, error: errors.nisn, required: true, placeholder: '10 digit angka', attrs: 'maxlength="10" inputmode="numeric" pattern="[0-9]{10}"' }) %>
+          <%- include('../partials/input', { name: 'nik', label: 'NIK', old, error: errors.nik, required: true, placeholder: '16 digit angka', attrs: 'maxlength="16" inputmode="numeric" pattern="[0-9]{16}" data-nik data-nik-target="tanggal_lahir"', hint: 'Tanggal lahir dihitung otomatis dari 6 digit tanggal lahir pada NIK.' }) %>
+          <%- include('../partials/input', { name: 'tempat_lahir', label: 'Tempat Lahir', old, error: errors.tempat_lahir, required: true, placeholder: 'Contoh: Bandung', attrs: 'maxlength="256"' }) %>
+          <%- include('../partials/input', { name: 'tanggal_lahir', label: 'Tanggal Lahir', type: 'date', old, error: errors.tanggal_lahir, required: true, disabled: !tglLahirAktif, attrs: 'data-tanggal-nik="nik"', hint: tglLahirAktif ? 'Terisi otomatis dari NIK dan tetap bisa diedit.' : 'Terisi otomatis dari NIK dan tidak dapat diedit.' }) %>
+          <%- include('../partials/input', { name: 'email', label: 'Email (opsional)', type: 'email', old, error: errors.email, required: false, placeholder: 'nama@email.com', attrs: 'maxlength="100" autocomplete="email"' }) %>
+          <%- include('../partials/select', { name: 'agama', label: 'Agama', opsi: opsi.agama, old, error: errors.agama, required: true, placeholder: 'Pilih agama' }) %>
+          <div class="field <%= errors.jenis_kelamin ? 'has-error' : '' %>">
+            <label>Jenis Kelamin <span class="req">*</span></label>
+            <div class="choice-row" role="radiogroup" aria-label="Jenis Kelamin">
+              <label class="choice"><input type="radio" name="jenis_kelamin" value="L" <%= old.jenis_kelamin === 'L' ? 'checked' : '' %> <%= !tglLahirAktif ? 'disabled' : '' %> required><span>Laki-laki</span></label>
+              <label class="choice"><input type="radio" name="jenis_kelamin" value="P" <%= old.jenis_kelamin === 'P' ? 'checked' : '' %> <%= !tglLahirAktif ? 'disabled' : '' %> required><span>Perempuan</span></label>
+            </div>
+            <p class="hint">Terpilih otomatis dari NIK yang valid<%= tglLahirAktif ? ', tetap bisa diedit.' : ' dan tidak dapat diedit.' %></p>
+            <% if (errors.jenis_kelamin) { %><p class="error-text"><%= errors.jenis_kelamin %></p><% } %>
+          </div>
+          <%- include('../partials/select', { name: 'hobi', label: 'Hobi', opsi: opsi.hobi, old, error: errors.hobi, required: true, placeholder: 'Pilih hobi' }) %>
+          <%- include('../partials/select', { name: 'cita_cita', label: 'Cita-cita', opsi: opsi.cita_cita, old, error: errors.cita_cita, required: true, placeholder: 'Pilih cita-cita' }) %>
+          <%- include('../partials/input', { name: 'jumlah_saudara', label: 'Jumlah Saudara', type: 'number', old, error: errors.jumlah_saudara, required: true, placeholder: 'Contoh: 2', attrs: 'min="0" max="20" step="1" inputmode="numeric"' }) %>
+          <%- include('../partials/input', { name: 'anak_ke', label: 'Anak Ke-', type: 'number', old, error: errors.anak_ke, required: true, placeholder: 'Contoh: 1', attrs: 'min="1" max="20" step="1" inputmode="numeric"' }) %>
+        </div>
+      </section>
+
+      <!-- ================= 2. TEMPAT TINGGAL ================= -->
+      <section class="form-card" id="tinggal" data-section>
+        <div class="form-card-head">
+          <span class="step-badge">2</span>
+          <div>
+            <h2>Tempat Tinggal &amp; Ekonomi</h2>
+            <p>Informasi kondisi tempat tinggal dan jarak ke madrasah.</p>
+          </div>
+        </div>
+        <%
+          const wilayahFields = [
+            { key: 'provinsi_kode', label: 'Provinsi', opsiKey: 'provinsi', placeholder: 'Pilih provinsi' },
+            { key: 'kabupaten_kode', label: 'Kabupaten/Kota', opsiKey: 'kabupaten', placeholder: 'Pilih kabupaten/kota' },
+            { key: 'kecamatan_kode', label: 'Kecamatan', opsiKey: 'kecamatan', placeholder: 'Pilih kecamatan' },
+            { key: 'kelurahan_kode', label: 'Kelurahan/Desa', opsiKey: 'kelurahan', placeholder: 'Pilih kelurahan/desa' },
+          ];
+        %>
+        <div class="field-grid">
+          <% wilayahFields.forEach((w, i) => {
+            const daftar = (wilayah && wilayah[w.opsiKey]) || [];
+            const nilai = old && old[w.key] ? String(old[w.key]) : '';
+            const induk = i > 0 ? wilayahFields[i - 1] : null;
+            const indukNilai = induk && old && old[induk.key] ? String(old[induk.key]) : '';
+            const nonaktif = !!induk && !indukNilai;
+            const teksKosong = nonaktif ? `Pilih ${induk.label.toLowerCase()} terlebih dahulu` : w.placeholder;
+          %>
+            <div class="field <%= errors[w.key] ? 'has-error' : '' %>">
+              <label for="f-<%= w.key %>"><%= w.label %> <span class="req">*</span></label>
+              <select id="f-<%= w.key %>" name="<%= w.key %>" required data-wilayah data-label="<%= w.label %>" <%= nonaktif ? 'disabled' : '' %>>
+                <option value=""><%= teksKosong %></option>
+                <% daftar.forEach((d) => { %>
+                  <option value="<%= d.kode %>" <%= nilai === String(d.kode) ? 'selected' : '' %>><%= d.nama %></option>
+                <% }); %>
+              </select>
+              <% if (errors[w.key]) { %><p class="error-text"><%= errors[w.key] %></p><% } %>
+            </div>
+          <% }); %>
+          <%- include('../partials/select', { name: 'jenis_tempat_tinggal', label: 'Jenis Tempat Tinggal', opsi: opsi.jenis_tempat_tinggal, old, error: errors.jenis_tempat_tinggal, required: true, placeholder: 'Pilih jenis tempat tinggal' }) %>
+          <%- include('../partials/input', { name: 'kode_pos', label: 'Kode Pos (opsional)', old, error: errors.kode_pos, required: false, placeholder: '5 digit angka', attrs: 'maxlength="5" inputmode="numeric" pattern="[0-9]{5}"' }) %>
+          <div class="field field-full <%= errors.alamat_tinggal ? 'has-error' : '' %>">
+            <label for="f-alamat_tinggal">Alamat Tinggal (Jalan, No. Rumah, RT/RW) <span class="req">*</span></label>
+            <textarea id="f-alamat_tinggal" name="alamat_tinggal" rows="3" maxlength="1000" required placeholder="Nama jalan, nomor rumah, RT/RW, patokan. Provinsi s.d. kelurahan/desa dipilih pada kolom di atas."><%= old.alamat_tinggal || '' %></textarea>
+            <% if (errors.alamat_tinggal) { %><p class="error-text"><%= errors.alamat_tinggal %></p><% } %>
+          </div>
+          <%- include('../partials/select', { name: 'transportasi', label: 'Transportasi ke Madrasah', opsi: opsi.transportasi, old, error: errors.transportasi, required: true, placeholder: 'Pilih transportasi' }) %>
+          <%- include('../partials/select', { name: 'jarak_rumah_madrasah', label: 'Jarak Rumah dengan Madrasah', opsi: opsi.jarak_rumah, old, error: errors.jarak_rumah_madrasah, required: true, placeholder: 'Pilih jarak' }) %>
+          <%- include('../partials/select', { name: 'penghasilan_perbulan', label: 'Penghasilan Orang Tua / Wali per Bulan', opsi: opsi.penghasilan, old, error: errors.penghasilan_perbulan, required: true, placeholder: 'Pilih rentang penghasilan' }) %>
+          <%- include('../partials/input', { name: 'no_kk', label: 'Nomor Kartu Keluarga (KK)', old, error: errors.no_kk, required: true, placeholder: '16 digit angka', attrs: 'maxlength="16" inputmode="numeric" pattern="[0-9]{16}"' }) %>
+          <%- include('../partials/input', { name: 'no_kip', label: 'Nomor KIP (opsional)', old, error: errors.no_kip, required: false, placeholder: 'Isi jika memiliki KIP', attrs: 'maxlength="30" inputmode="numeric" pattern="[0-9]{6,30}"' }) %>
+        </div>
+      </section>
+
+      <!-- ================= 3. ORANG TUA & WALI ================= -->
+      <section class="form-card" id="orangtua" data-section>
+        <div class="form-card-head">
+          <span class="step-badge">3</span>
+          <div>
+            <h2>Data Orang Tua &amp; Wali</h2>
+            <p>Isi data ayah, ibu kandung, dan wali (bila ada). Nama wali wajib diisi jika hubungan wali bukan Ayah/Ibu.</p>
+          </div>
+        </div>
+
+        <div class="sub-card">
+          <h3 class="sub-title">A. Data Ayah</h3>
+          <div class="field-grid">
+            <%- include('../partials/input', { name: 'nama_ayah', label: 'Nama Ayah', old, error: errors.nama_ayah, required: true, placeholder: 'Nama lengkap ayah', attrs: 'maxlength="256"' }) %>
+            <%- include('../partials/input', { name: 'nik_ayah', label: 'NIK Ayah (opsional)', old, error: errors.nik_ayah, required: false, placeholder: '16 digit angka', attrs: 'maxlength="16" inputmode="numeric" pattern="[0-9]{16}" data-nik data-nik-target="tgl_lahir_ayah"' }) %>
+            <%- include('../partials/input', { name: 'tgl_lahir_ayah', label: 'Tanggal Lahir Ayah (opsional)', type: 'date', old, error: errors.tgl_lahir_ayah, required: false, disabled: !tglLahirAktif, attrs: 'data-tanggal-nik="nik_ayah"', hint: 'Terisi otomatis jika NIK Ayah valid.' }) %>
+            <%- include('../partials/select', { name: 'agama_ayah', label: 'Agama Ayah', opsi: opsi.agama, old, error: errors.agama_ayah, required: true, placeholder: 'Pilih agama' }) %>
+            <%- include('../partials/input', { name: 'pekerjaan_ayah', label: 'Pekerjaan Ayah', old, error: errors.pekerjaan_ayah, required: true, placeholder: 'Contoh: Petani', attrs: 'maxlength="256" list="saran-pekerjaan"' }) %>
+            <%- include('../partials/select', { name: 'pendidikan_ayah', label: 'Pendidikan Terakhir Ayah', opsi: opsi.pendidikan, old, error: errors.pendidikan_ayah, required: true, placeholder: 'Pilih pendidikan' }) %>
+            <%- include('../partials/input', { name: 'no_hp_ayah', label: 'No. HP Ayah (opsional)', type: 'tel', old, error: errors.no_hp_ayah, required: false, placeholder: 'Contoh: 081234567890', attrs: 'maxlength="20" inputmode="tel"' }) %>
+          </div>
+        </div>
+
+        <div class="sub-card">
+          <h3 class="sub-title">B. Data Ibu</h3>
+          <div class="field-grid">
+            <%- include('../partials/input', { name: 'nama_ibu', label: 'Nama Ibu', old, error: errors.nama_ibu, required: true, placeholder: 'Nama lengkap ibu', attrs: 'maxlength="256"' }) %>
+            <%- include('../partials/input', { name: 'nik_ibu', label: 'NIK Ibu (opsional)', old, error: errors.nik_ibu, required: false, placeholder: '16 digit angka', attrs: 'maxlength="16" inputmode="numeric" pattern="[0-9]{16}" data-nik data-nik-target="tgl_lahir_ibu"' }) %>
+            <%- include('../partials/input', { name: 'tgl_lahir_ibu', label: 'Tanggal Lahir Ibu (opsional)', type: 'date', old, error: errors.tgl_lahir_ibu, required: false, disabled: !tglLahirAktif, attrs: 'data-tanggal-nik="nik_ibu"', hint: 'Terisi otomatis jika NIK Ibu valid.' }) %>
+            <%- include('../partials/select', { name: 'agama_ibu', label: 'Agama Ibu', opsi: opsi.agama, old, error: errors.agama_ibu, required: true, placeholder: 'Pilih agama' }) %>
+            <%- include('../partials/input', { name: 'pekerjaan_ibu', label: 'Pekerjaan Ibu', old, error: errors.pekerjaan_ibu, required: true, placeholder: 'Contoh: Ibu Rumah Tangga', attrs: 'maxlength="256" list="saran-pekerjaan"' }) %>
+            <%- include('../partials/select', { name: 'pendidikan_ibu', label: 'Pendidikan Terakhir Ibu', opsi: opsi.pendidikan, old, error: errors.pendidikan_ibu, required: true, placeholder: 'Pilih pendidikan' }) %>
+            <%- include('../partials/input', { name: 'no_hp_ibu', label: 'No. HP Ibu (opsional)', type: 'tel', old, error: errors.no_hp_ibu, required: false, placeholder: 'Contoh: 081234567890', attrs: 'maxlength="20" inputmode="tel"' }) %>
+          </div>
+        </div>
+
+        <div class="sub-card">
+          <h3 class="sub-title">C. Data Wali</h3>
+          <div class="field-grid">
+            <%- include('../partials/select', { name: 'hubungan_dengan_wali', label: 'Hubungan dengan Wali', opsi: opsi.hubungan_wali, old, error: errors.hubungan_dengan_wali, required: true, placeholder: 'Pilih hubungan', hint: 'Jika memilih Ayah atau Ibu, seluruh data wali terisi otomatis mengikuti data Ayah/Ibu dan tidak dapat diubah.' }) %>
+            <%- include('../partials/input', { name: 'nama_wali', label: 'Nama Wali', old, error: errors.nama_wali, required: false, disabled: waliIkut, placeholder: waliIkut ? 'Terisi otomatis dari data Ayah/Ibu' : 'Wajib diisi jika bukan Ayah/Ibu', attrs: 'maxlength="256" data-wali-field' }) %>
+            <%- include('../partials/input', { name: 'nik_wali', label: 'NIK Wali (opsional)', old, error: errors.nik_wali, required: false, disabled: waliIkut, placeholder: '16 digit angka', attrs: 'maxlength="16" inputmode="numeric" pattern="[0-9]{16}" data-nik data-nik-target="tgl_lahir_wali" data-wali-field' }) %>
+            <%- include('../partials/input', { name: 'tgl_lahir_wali', label: 'Tanggal Lahir Wali (opsional)', type: 'date', old, error: errors.tgl_lahir_wali, required: false, disabled: waliIkut || !tglLahirAktif, attrs: 'data-tanggal-nik="nik_wali" data-wali-field' }) %>
+            <%- include('../partials/select', { name: 'agama_wali', label: 'Agama Wali (opsional)', opsi: opsi.agama, old, error: errors.agama_wali, required: false, disabled: waliIkut, placeholder: 'Pilih agama' }) %>
+            <%- include('../partials/input', { name: 'pekerjaan_wali', label: 'Pekerjaan Wali (opsional)', old, error: errors.pekerjaan_wali, required: false, disabled: waliIkut, placeholder: 'Pekerjaan wali', attrs: 'maxlength="256" list="saran-pekerjaan" data-wali-field' }) %>
+            <%- include('../partials/select', { name: 'pendidikan_wali', label: 'Pendidikan Wali (opsional)', opsi: opsi.pendidikan, old, error: errors.pendidikan_wali, required: false, disabled: waliIkut, placeholder: 'Pilih pendidikan' }) %>
+            <%- include('../partials/input', { name: 'no_hp_wali', label: 'No. HP Wali (opsional)', type: 'tel', old, error: errors.no_hp_wali, required: false, disabled: waliIkut, placeholder: 'Contoh: 081234567890', attrs: 'maxlength="20" inputmode="tel" data-wali-field' }) %>
+          </div>
+        </div>
+        <datalist id="saran-pekerjaan">
+          <option value="Petani"></option><option value="Pedagang"></option><option value="Wiraswasta"></option>
+          <option value="PNS"></option><option value="TNI/Polri"></option><option value="Guru"></option>
+          <option value="Dosen"></option><option value="Karyawan Swasta"></option><option value="Buruh"></option>
+          <option value="Nelayan"></option><option value="Sopir"></option><option value="Ibu Rumah Tangga"></option>
+          <option value="Tidak Bekerja"></option><option value="Lainnya"></option>
+        </datalist>
+      </section>
+
+      <!-- ================= 4. NILAI RAPOR ================= -->
+      <section class="form-card" id="nilai" data-section>
+        <div class="form-card-head">
+          <span class="step-badge">4</span>
+          <div>
+            <h2>Nilai Rapor Semester 1–5</h2>
+            <p>Masukkan nilai masing-masing mata pelajaran (skala 0–100). Rata-rata dihitung otomatis.</p>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="nilai-table">
+            <thead>
+              <tr>
+                <th>Mata Pelajaran</th>
+                <% semesterUrut.forEach((s) => { %><th>Semester <%= s %></th><% }); %>
+                <th>Rata-rata</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% mapelUrut.forEach((m) => { %>
+                <tr>
+                  <th scope="row"><%= mapelLabel[m] %></th>
+                  <% semesterUrut.forEach((s) => { const key = `nilai_smst${s}_${m}`; %>
+                    <td>
+                      <input type="number" name="<%= key %>" class="nilai-input <%= errors[key] ? 'input-error' : '' %>"
+                        data-mapel="<%= m %>" min="0" max="100" step="1" inputmode="numeric" required
+                        value="<%= old[key] !== undefined ? old[key] : '' %>"
+                        aria-label="<%= mapelLabel[m] %> semester <%= s %>">
+                    </td>
+                  <% }); %>
+                  <td><output class="rata2" data-rata="<%= m %>"><%= old[`rata2_${m}`] && Number(old[`rata2_${m}`]) > 0 ? Number(old[`rata2_${m}`]).toFixed(2).replace('.', ',') : '—' %></output></td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+        <% if (nilaiErrors.length > 0) { %>
+          <div class="inline-errors">
+            <% nilaiErrors.forEach(([, pesan]) => { %><p class="error-text">• <%= pesan %></p><% }); %>
+          </div>
+        <% } %>
+      </section>
+
+      <!-- ================= 5. SEKOLAH ASAL ================= -->
+      <section class="form-card" id="sekolah" data-section>
+        <div class="form-card-head">
+          <span class="step-badge">5</span>
+          <div>
+            <h2>Sekolah Asal &amp; Pilihan Peminatan</h2>
+            <p>Data sekolah sebelumnya dan peminatan yang dipilih di madrasah ini.</p>
+          </div>
+        </div>
+        <div class="field-grid">
+          <%- include('../partials/input', { name: 'npsn_sekolah', label: 'NPSN Sekolah Asal', old, error: errors.npsn_sekolah, required: true, placeholder: '8 digit angka', attrs: 'maxlength="8" inputmode="numeric" pattern="[0-9]{8}"' }) %>
+          <%- include('../partials/input', { name: 'nama_sekolah', label: 'Nama Sekolah Asal', old, error: errors.nama_sekolah, required: true, placeholder: 'Contoh: SMP Negeri 1 Contoh', attrs: 'maxlength="256"' }) %>
+          <%- include('../partials/select', { name: 'status_sekolah', label: 'Status Sekolah Asal', opsi: opsi.status_sekolah, old, error: errors.status_sekolah, required: true, placeholder: 'Pilih status sekolah', hint: 'Hanya tersedia Negeri atau Swasta.' }) %>
+          <div class="field <%= errors.pilihan_peminatan ? 'has-error' : '' %>">
+            <label for="f-pilihan_peminatan">Pilihan Peminatan <span class="req">*</span></label>
+            <select id="f-pilihan_peminatan" name="pilihan_peminatan" required>
+              <option value="">Pilih peminatan</option>
+              <% (opsi.peminatan || []).forEach((o) => { %>
+                <option value="<%= o.nilai %>" <%= old.pilihan_peminatan === o.nilai ? 'selected' : '' %>><%= o.nilai %></option>
+              <% }); %>
+            </select>
+            <% if (errors.pilihan_peminatan) { %><p class="error-text"><%= errors.pilihan_peminatan %></p><% } %>
+          </div>
+          <div class="field field-full <%= errors.alamat_sekolah ? 'has-error' : '' %>">
+            <label for="f-alamat_sekolah">Alamat Sekolah Asal <span class="req">*</span></label>
+            <textarea id="f-alamat_sekolah" name="alamat_sekolah" rows="3" maxlength="1000" required placeholder="Alamat lengkap sekolah asal"><%= old.alamat_sekolah || '' %></textarea>
+            <% if (errors.alamat_sekolah) { %><p class="error-text"><%= errors.alamat_sekolah %></p><% } %>
+          </div>
+          <div class="field <%= errors.foto ? 'has-error' : '' %>">
+            <label for="f-foto">Pas Foto <span class="muted">(opsional)</span></label>
+            <input id="f-foto" type="file" name="foto" accept="image/jpeg,image/png,image/webp" data-foto-input data-max-mb="<%= maxMb %>">
+            <p class="hint">Format JPG, PNG, atau WEBP. Ukuran maksimal <%= maxMb %> MB.</p>
+            <% if (errors.foto) { %><p class="error-text"><%= errors.foto %></p><% } %>
+            <img class="foto-preview" data-foto-preview src="/static/img/pratinjau-foto.png?v=<%= aset.foto %>" data-placeholder="/static/img/pratinjau-foto.png?v=<%= aset.foto %>" alt="Pratinjau pas foto">
+            <p class="hint foto-caption" data-foto-caption>Pratinjau foto contoh. Pilih file untuk menampilkan foto Anda.</p>
+          </div>
+        </div>
+
+        <div class="statement <%= errors.pernyataan ? 'has-error' : '' %>">
+          <label class="checkbox">
+            <input type="checkbox" name="pernyataan" value="1" <%= old.pernyataan === '1' ? 'checked' : '' %> required>
+            <span>Saya menyatakan bahwa seluruh data yang saya isikan adalah benar dan dapat dipertanggungjawabkan. Saya memahami bahwa data yang tidak sesuai dapat menyebabkan pendaftaran tidak diterima.</span>
+          </label>
+          <% if (errors.pernyataan) { %><p class="error-text"><%= errors.pernyataan %></p><% } %>
+        </div>
+      </section>
+
+      <div class="submit-bar">
+        <div>
+          <strong>Siap mengirim pendaftaran?</strong>
+          <p>Periksa kembali seluruh isian sebelum menekan tombol kirim.</p>
+        </div>
+        <div class="submit-actions">
+          <a href="/" class="btn btn-outline">Batal</a>
+          <button type="submit" class="btn btn-primary btn-lg" data-submit-btn>Kirim Pendaftaran</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>
+<script src="/static/js/daftar.js?v=<%= aset.daftar %>" defer></script>

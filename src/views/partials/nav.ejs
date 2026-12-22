@@ -1,0 +1,20 @@
+<header class="site-header" id="siteHeader">
+  <div class="container nav-wrap">
+    <a href="/" class="brand" aria-label="Beranda <%= pengaturan.istilah_ppdb %>">
+      <%- include('brand-mark') %>
+      <span class="brand-text">
+        <strong><%= pengaturan.istilah_ppdb %></strong>
+        <small><%= pengaturan.tahun_ajaran %></small>
+      </span>
+    </a>
+    <button class="nav-toggle" type="button" aria-label="Buka menu" aria-expanded="false" data-nav-toggle>
+      <span></span><span></span><span></span>
+    </button>
+    <nav class="site-nav" id="siteNav" aria-label="Navigasi utama">
+      <a href="/" class="<%= currentPath === '/' ? 'active' : '' %>">Beranda</a>
+      <a href="/statistik" class="<%= currentPath === '/statistik' ? 'active' : '' %>">Statistik</a>
+      <a href="/status" class="<%= currentPath === '/status' ? 'active' : '' %>">Cek Status</a>
+      <a href="/daftar" class="btn btn-sm btn-primary nav-cta">Isi Formulir</a>
+    </nav>
+  </div>
+</header>

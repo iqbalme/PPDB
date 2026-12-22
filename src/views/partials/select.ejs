@@ -1,0 +1,22 @@
+<%
+  const _val = old && old[name] !== undefined && old[name] !== null ? String(old[name]) : '';
+  const _opsi = (opsi || []).map((o) => (typeof o === 'string' ? o : o.nilai));
+  const _required = typeof required !== 'undefined' ? required : true;
+  const _placeholder = typeof placeholder !== 'undefined' ? placeholder : 'Pilih salah satu';
+  const _full = typeof full !== 'undefined' ? full : false;
+  const _disabled = typeof disabled !== 'undefined' && disabled;
+%>
+<div class="field <%= _full ? 'field-full' : '' %> <%= error ? 'has-error' : '' %>">
+  <label for="f-<%= name %>"><%= label %><% if (_required) { %> <span class="req">*</span><% } %></label>
+  <select id="f-<%= name %>" name="<%= name %>" <%= _required ? 'required' : '' %> <%= _disabled ? 'disabled' : '' %>>
+    <option value=""><%= _placeholder %></option>
+    <% _opsi.forEach((v) => { %>
+      <option value="<%= v %>" <%= _val === v ? 'selected' : '' %>><%= v %></option>
+    <% }); %>
+    <% if (_val && !_opsi.includes(_val)) { %>
+      <option value="<%= _val %>" selected><%= _val %> (tidak tersedia lagi)</option>
+    <% } %>
+  </select>
+  <% if (error) { %><p class="error-text"><%= error %></p><% } %>
+  <% if (typeof hint !== 'undefined' && hint) { %><p class="hint"><%= hint %></p><% } %>
+</div>

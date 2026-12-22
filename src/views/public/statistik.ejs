@@ -1,0 +1,89 @@
+<%- include('../partials/head', { title, bodyClass: 'page-statistik' }) %>
+<%- include('../partials/nav') %>
+
+<main class="status-page">
+  <div class="container">
+    <div class="page-head center">
+      <span class="kicker">Rekap Pendaftaran</span>
+      <h1>Statistik Pendaftar</h1>
+      <p>Jumlah pendaftar tahun ajaran <strong><%= tahunAjaran %></strong> berdasarkan status verifikasi dan asal sekolah.</p>
+    </div>
+
+    <div class="stat-grid stat-grid-5">
+      <div class="stat-card stat-total">
+        <span class="stat-label">Total Pendaftar</span>
+        <span class="stat-value" data-stat="total"><%= total %></span>
+        <small>Tahun ajaran <%= tahunAjaran %></small>
+      </div>
+      <% statusList.forEach((s) => { %>
+        <div class="stat-card stat-<%= s.kelas %>">
+          <span class="stat-label"><%= s.label %></span>
+          <span class="stat-value" data-stat="status-<%= s.kode %>"><%= s.jumlah %></span>
+          <small><%= s.persen %>% dari total pendaftar</small>
+        </div>
+      <% }); %>
+    </div>
+
+    <section class="panel chart-panel">
+      <div class="panel-head">
+        <div>
+          <h2>Grafik Pendaftar per Asal Sekolah</h2>
+          <p class="hint">Jumlah pendaftar yang berasal dari masing-masing sekolah asal (SMP/MTs), diurutkan dari yang terbanyak.</p>
+        </div>
+        <span class="badge-soft"><%= jumlahSekolah %> sekolah asal</span>
+      </div>
+
+      <% if (!grafikSekolah.length) { %>
+        <div class="empty-state">
+          <strong>Belum ada pendaftar.</strong>
+          <p>Grafik asal sekolah akan muncul setelah ada pendaftar yang mengirim formulir.</p>
+        </div>
+      <% } else { %>
+        <div class="bar-chart" role="img" aria-label="Grafik jumlah pendaftar per asal sekolah">
+          <% grafikSekolah.forEach((s) => { %>
+            <div class="bar-row">
+              <div class="bar-label">
+                <strong title="<%= s.nama %>"><%= s.nama %></strong>
+                <small><%= s.jumlah %> pendaftar &middot; <%= s.persen %>%</small>
+              </div>
+              <div class="bar-track"><span class="bar-fill" style="width: <%= s.lebar %>%"></span></div>
+              <span class="bar-value"><%= s.jumlah %></span>
+            </div>
+          <% }); %>
+        </div>
+
+        <div class="table-wrap chart-table">
+          <table class="table">
+            <thead>
+              <tr><th>No</th><th>Asal Sekolah</th><th class="num">Jumlah Pendaftar</th><th class="num">Persentase</th></tr>
+            </thead>
+            <tbody>
+              <% grafikSekolah.forEach((s, i) => { %>
+                <tr>
+                  <td class="num"><%= i + 1 %></td>
+                  <td><%= s.nama %></td>
+                  <td class="num"><%= s.jumlah %></td>
+                  <td class="num"><%= s.persen %>%</td>
+                </tr>
+              <% }); %>
+            </tbody>
+            <tfoot>
+              <tr>
+                <th colspan="2">Total</th>
+                <th class="num"><%= total %></th>
+                <th class="num">100%</th>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      <% } %>
+    </section>
+
+    <div class="info-strip">
+      <span aria-hidden="true">💡</span>
+      <p>Statistik diperbarui otomatis setiap ada pendaftar baru. Ingin bergabung? <a href="/daftar">Isi formulir pendaftaran</a> atau <a href="/status">cek status pendaftaran</a> Anda.</p>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

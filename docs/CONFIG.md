@@ -1,0 +1,81 @@
+# Panduan Konfigurasi (.env)
+
+Semua konfigurasi dibaca dari file `.env` di root project. Contoh lengkap ada di `.env.example`.
+
+## Variabel
+
+| Variabel | Wajib | Contoh | Keterangan |
+| --- | --- | --- | --- |
+| `DATABASE_URL` | Ya | `postgresql://user:pass@host:5432/db?sslmode=require` | Alamat koneksi database. Protokol menentukan driver: `postgresql://` / `postgres://` → PostgreSQL (`pg`), `mysql://` / `mariadb://` → MySQL/MariaDB (`mysql2`). |
+| `DB_TYPE` | Tidak | `postgres` / `mysql` / `mariadb` | Opsional. Paksa tipe database bila deteksi otomatis dari URL tidak diinginkan. Kosongkan untuk deteksi otomatis. |
+| `PORT` | Tidak | `3000` | Port HTTP aplikasi. Default `3000`. |
+| `HOST` | Tidak | `0.0.0.0` | Alamat bind server. Default `0.0.0.0` (bisa diakses jaringan). |
+| `SESSION_SECRET` | Disarankan | string acak 64 karakter | Kunci penanda tangan cookie sesi. **Wajib diganti di produksi.** Jika diubah, semua pengguna harus login ulang. |
+| `ADMIN_USERNAME` | Tidak | `admin` | Username admin awal. Default `admin`. |
+| `ADMIN_PASSWORD` | Tidak | `admin123` | Password admin. Disinkronkan otomatis ke database setiap aplikasi start (jika berbeda dari hash tersimpan, hash diperbarui). Ganti sebelum produksi. |
+| `ADMIN_NAMA` | Tidak | `Administrator` | Nama tampilan admin. |
+| `UPLOAD_MAX_MB` | Tidak | `2` | Ukuran maksimal foto pendaftar dan logo sekolah yang diunggah (MB). Minimal 1. |
+| `STORAGE_DRIVER` | Tidak | `local` / `s3` | Media penyimpanan file: `local` (folder `uploads/`) atau `s3` (S3-compatible). Jika kosong: otomatis `s3` bila variabel S3 di bawah terisi lengkap, selain itu `local`. |
+| `AWS_ENDPOINT_URL_S3` | Tidak | `https://xxxx.storage.c-5.ap-southeast-1.aws.neon.tech` | Endpoint S3-compatible (Neon Object Storage, Supabase Storage, AWS S3, Cloudflare R2, MinIO). Alternatif: `S3_ENDPOINT`. |
+| `AWS_REGION` | Tidak | `ap-southeast-1` | Region bucket. Alternatif: `S3_REGION`; default `us-east-1`. |
+| `AWS_ACCESS_KEY_ID` | Tidak | string | Access key S3. Alternatif: `S3_ACCESS_KEY_ID`. |
+| `AWS_SECRET_ACCESS_KEY` | Tidak | string | Secret key S3. Alternatif: `S3_SECRET_ACCESS_KEY`. |
+| `STORAGE_BUCKET` | Tidak | `demo-uploads` | Nama bucket tujuan. Alternatif: `S3_BUCKET`. |
+| `S3_FORCE_PATH_STYLE` | Tidak | `true` | Pakai path-style URL (`endpoint/bucket/key`). Default `true` (wajib untuk Neon Object Storage); isi `false` hanya bila layanan mengharuskan virtual-hosted style. |
+| `APP_TIMEZONE` | Tidak | `Asia/Jakarta` | Zona waktu bawaan (fallback) bila `zona_waktu` belum diatur di panel admin. Pengaturan zona waktu di panel admin (WIB/WITA/WIT) yang dipakai untuk menampilkan waktu pendaftaran dan menghitung jadwal buka/tutup. |
+
+## Contoh Konfigurasi per Database
+
+**PostgreSQL (lokal)**
+```env
+DATABASE_URL=postgresql://postgres:password@localhost:5432/ppdb
+```
+
+**PostgreSQL cloud (Neon)**
+```env
+DATABASE_URL=postgresql://user:password@ep-xxxx-pooler.region.aws.neon.tech/neondb?sslmode=require
+```
+
+**MySQL**
+```env
+DATABASE_URL=mysql://root:password@localhost:3306/ppdb
+```
+
+**MariaDB**
+```env
+DATABASE_URL=mariadb://root:password@localhost:3306/ppdb
+```
+
+Jika URL mengandung karakter khusus pada password (mis. `@`, `#`, `:`), encode terlebih dahulu (contoh `@` → `%40`).
+
+## Penyimpanan File (Upload)
+
+- **Mode lokal (default):** foto pendaftar dan logo disimpan di folder `uploads/` dan dilayani langsung oleh Express di `/uploads/<nama-file>`. Folder ini harus persisten dan ikut di-backup.
+- **Mode S3-compatible:** isi `STORAGE_DRIVER=s3` (atau biarkan kosong saat variabel S3 lengkap) beserta `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, dan `STORAGE_BUCKET`. Foto dan logo diunggah ke bucket; yang disimpan di database hanya nama objeknya.
+- Aplikasi tetap melayani URL `/uploads/<nama-file>` lewat proxy server (mengambil objek dari bucket), jadi bucket **tidak perlu dibuka publik** dan template tidak perlu diubah.
+- Contoh endpoint: Neon Object Storage `https://<id>.storage.<region>.aws.neon.tech` (wajib path-style, `S3_FORCE_PATH_STYLE=true`); Supabase Storage `https://<project>.supabase.co/storage/v1/s3`; AWS S3 kosongkan `AWS_ENDPOINT_URL_S3` dan isi `AWS_REGION`; Cloudflare R2 `https://<account>.r2.cloudflarestorage.com`; MinIO `http://host:9000`.
+- File baru diunggah **setelah validasi lolos**. Saat logo diganti/dihapus atau pendaftar dihapus, objek lama di bucket ikut dihapus. Jika unggah gagal, pendaftar melihat pesan kesalahan dan tidak ada objek tertinggal.
+- Saat server start, log menampilkan mode aktif, mis. `[storage] Penyimpanan file: S3 (demo-uploads @ https://...)` atau `lokal (...)`.
+
+## Catatan Penting
+
+- **Ganti database** cukup dengan mengubah `DATABASE_URL` lalu menjalankan `npm run migrate` dan restart. Tidak ada kode yang perlu diubah.
+- **Tanpa `.env`**: aplikasi tetap jalan dengan default (`DATABASE_URL` wajib ada; variabel lain memakai nilai bawaan).
+- **Nama madrasah, logo sekolah, istilah/singkatan program (PPDB/PMB/dll.), zona waktu, periode/tahun ajaran, status & jadwal pendaftaran (dibuka / ditutup / terjadwal), pengaturan tanggal lahir (bisa diedit / dikunci mengikuti NIK), dan catatan pengumuman** tidak diatur di `.env`, melainkan dari menu **Pengaturan** di panel admin (tersimpan di tabel `pengaturan`). Saat `status_pendaftaran = terjadwal`, `jadwal_buka` dan `jadwal_tutup` (format `YYYY-MM-DDTHH:mm`) ditafsirkan pada `zona_waktu`; kedua jadwal terisi = buka di antara keduanya, hanya `jadwal_buka` = tertutup sebelum waktunya lalu terbuka sampai ditutup manual, hanya `jadwal_tutup` = terbuka sampai jadwal tutup tercapai.
+- **Daftar periode PPDB** tersimpan di tabel `periode`; periode aktif disimpan di `pengaturan.tahun_ajaran`. Data pendaftar (`pendaftar.tahun_ajaran`) difilter per periode aktif, sedangkan opsi formulir (`opsi`) tetap global.
+- **Daftar pilihan formulir** diatur dari menu **Kelola Pilihan** di panel admin (tersimpan di tabel `opsi_kategori` dan `opsi`).
+
+## Catatan Barcode QR & Pemindai
+
+- QR di halaman sukses (`/sukses/:ref`) dibuat server dengan pustaka `qrcode` dan berisi URL absolut `${protocol}://${host}/status?ref=<reference_id>&nisn=<nisn>` — host mengikuti alamat yang dipakai saat halaman dibuka (mis. `localhost:3000` saat pengembangan). Karena itu QR yang diunduh dari `localhost` hanya cocok untuk host tersebut; di produksi gunakan domain publik agar QR bisa dipindai dari ponsel.
+- Pemindai di halaman `/status` memakai `jsQR` (file statis `public/vendor/jsQR.js`, disalin dari `node_modules/jsqr/dist/jsQR.js`). Mendukung unggah gambar barcode (tanpa izin khusus) dan kamera (`getUserMedia`), yang di browser hanya aktif pada HTTPS atau `localhost`.
+- Bila memperbarui paket `jsqr`, salin ulang `node_modules/jsqr/dist/jsQR.js` ke `public/vendor/jsQR.js`.
+
+## Data Wilayah (Provinsi s.d. Kelurahan/Desa)
+
+- Sumber data: file `wilayah_rows.csv` di root project (format `id,kode,nama`, kode Kemendagri).
+- Tabel: `wilayah` (`kode` sebagai primary key, `nama`, `tingkat` 1=provinsi / 2=kabupaten/kota / 3=kecamatan / 4=kelurahan/desa, `kode_induk`).
+- Impor berjalan otomatis saat `npm run migrate`, `npm run seed`, atau saat aplikasi start, hanya jika tabel `wilayah` masih kosong.
+- Formulir pendaftaran memuat pilihan bertingkat lewat API `GET /api/wilayah/:kode/anak` (anak wilayah dari suatu kode). Pilihan disimpan di `pendaftar` sebagai kode + nama snapshot: `provinsi_kode`, `provinsi`, `kabupaten_kode`, `kabupaten`, `kecamatan_kode`, `kecamatan`, `kelurahan_kode`, `kelurahan`.
+- Validasi server memastikan kode yang dikirim ada di master dan cocok dengan induknya (kabupaten harus di bawah provinsi terpilih, dst.).
+- Data wilayah tidak dikelola dari menu **Kelola Pilihan**; untuk memperbarui master wilayah, ganti `wilayah_rows.csv` lalu kosongkan tabel `wilayah` (atau `npm run migrate -- --fresh`) dan jalankan migrasi ulang.

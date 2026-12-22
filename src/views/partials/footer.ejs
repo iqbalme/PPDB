@@ -1,0 +1,36 @@
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div>
+      <div class="brand brand-light">
+        <%- include('brand-mark') %>
+        <span class="brand-text"><strong><%= pengaturan.istilah_ppdb %></strong><small><%= pengaturan.tahun_ajaran %></small></span>
+      </div>
+      <p class="footer-desc"><%= pengaturan.nama_madrasah %>. Penerimaan peserta didik baru yang mudah, transparan, dan dapat dipantau secara daring.</p>
+    </div>
+    <div>
+      <h4>Navigasi</h4>
+      <ul class="footer-links">
+        <li><a href="/">Beranda</a></li>
+        <li><a href="/statistik">Statistik</a></li>
+        <li><a href="/daftar">Formulir Pendaftaran</a></li>
+        <li><a href="/status">Cek Status Pendaftaran</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Kontak Panitia</h4>
+      <ul class="footer-contact">
+        <li><span aria-hidden="true">📍</span> <%= pengaturan.alamat_madrasah %></li>
+        <li><span aria-hidden="true">☎</span> <%= pengaturan.telepon %></li>
+        <li><span aria-hidden="true">✉</span> <%= pengaturan.email %></li>
+      </ul>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© <%= new Date().getFullYear() %> <%= pengaturan.nama_madrasah %></span>
+    <a href="/admin" class="footer-admin">Masuk Admin</a>
+  </div>
+</footer>
+<%- include('flash') %>
+<script src="/static/js/main.js?v=<%= aset.main %>" defer></script>
+</body>
+</html>

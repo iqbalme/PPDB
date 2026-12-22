@@ -1,0 +1,32 @@
+<%- include('../partials/head', { title, bodyClass: 'page-login' }) %>
+<main class="login-wrap">
+  <div class="login-card">
+    <div class="login-brand">
+      <%- include('../partials/brand-mark', { brandClass: 'brand-mark-lg' }) %>
+      <h1>Masuk Panel Admin</h1>
+      <p><%= pengaturan.nama_madrasah %></p>
+    </div>
+
+    <% if (error) { %>
+      <div class="alert alert-error" role="alert"><p><%= error %></p></div>
+    <% } %>
+
+    <form method="post" action="/admin/login" class="login-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="field">
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" value="<%= old.username || '' %>" required autofocus autocomplete="username" placeholder="Masukkan username">
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Masukkan password">
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg btn-block">Masuk</button>
+    </form>
+    <a href="/" class="login-back">← Kembali ke situs <%= pengaturan.istilah_ppdb %></a>
+  </div>
+</main>
+<%- include('../partials/flash') %>
+<script src="/static/js/main.js?v=<%= aset.main %>" defer></script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<%- include('../partials/admin-start', { title, active, adminUser }) %>
+
+<div class="alert alert-info">
+  <p><strong>Kelola pilihan formulir.</strong> Semua daftar pilihan di bawah dapat ditambah, diubah, dihapus, dan diurutkan sesuai kebutuhan. Perubahan langsung berlaku pada formulir pendaftaran. Kecuali <strong>Status Sekolah</strong> yang bersifat tetap (hanya Negeri dan Swasta).</p>
+</div>
+
+<div class="option-grid">
+  <% kategori.forEach((k) => { %>
+    <section class="panel option-card <%= k.terkunci ? 'option-locked' : '' %>" id="<%= k.kode %>">
+      <div class="option-head">
+        <div>
+          <h2><%= k.label %></h2>
+          <p class="muted">Kode: <code><%= k.kode %></code> · <%= k.opsi.length %> pilihan</p>
+        </div>
+        <% if (k.terkunci) { %>
+          <span class="badge badge-lock">🔒 Tetap</span>
+        <% } %>
+      </div>
+
+      <% if (k.terkunci) { %>
+        <p class="lock-note">Daftar ini bersifat tetap: hanya <strong>Negeri</strong> dan <strong>Swasta</strong>. Pilihan tidak dapat ditambah, dikurangi, atau diubah.</p>
+        <ul class="option-list">
+          <% k.opsi.forEach((o) => { %>
+            <li class="option-row option-row-static">
+              <span class="option-fixed"><%= o.nilai %></span>
+              <span class="muted small">Terkunci</span>
+            </li>
+          <% }); %>
+        </ul>
+      <% } else { %>
+        <ul class="option-list">
+          <% k.opsi.forEach((o, idx) => { %>
+            <li class="option-row">
+              <div class="order-btns">
+                <form method="post" action="/admin/pilihan/opsi/<%= o.id %>/urutan">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <input type="hidden" name="arah" value="naik">
+                  <button type="submit" class="icon-btn" title="Naikkan urutan" aria-label="Naikkan urutan <%= o.nilai %>" <%= idx === 0 ? 'disabled' : '' %>>↑</button>
+                </form>
+                <form method="post" action="/admin/pilihan/opsi/<%= o.id %>/urutan">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <input type="hidden" name="arah" value="turun">
+                  <button type="submit" class="icon-btn" title="Turunkan urutan" aria-label="Turunkan urutan <%= o.nilai %>" <%= idx === k.opsi.length - 1 ? 'disabled' : '' %>>↓</button>
+                </form>
+              </div>
+              <form method="post" action="/admin/pilihan/opsi/<%= o.id %>/ubah" class="edit-form">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="text" name="nilai" value="<%= o.nilai %>" maxlength="255" required aria-label="Nama pilihan <%= o.nilai %>">
+                <button type="submit" class="btn btn-sm btn-primary">Simpan</button>
+              </form>
+              <form method="post" action="/admin/pilihan/opsi/<%= o.id %>/hapus" data-confirm="Hapus pilihan &quot;<%= o.nilai %>&quot; dari <%= k.label %>?">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button type="submit" class="btn btn-sm btn-danger-soft" aria-label="Hapus pilihan <%= o.nilai %>">Hapus</button>
+              </form>
+            </li>
+          <% }); %>
+        </ul>
+        <% if (k.opsi.length === 0) { %>
+          <p class="empty-inline">Belum ada pilihan pada kategori ini. Tambahkan melalui kolom di bawah.</p>
+        <% } %>
+        <form method="post" action="/admin/pilihan/<%= k.kode %>/tambah" class="add-form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="text" name="nilai" placeholder="Tambah pilihan baru..." maxlength="255" required aria-label="Pilihan baru untuk <%= k.label %>">
+          <button type="submit" class="btn btn-primary">+ Tambah</button>
+        </form>
+      <% } %>
+    </section>
+  <% }); %>
+</div>
+
+<%- include('../partials/admin-end') %>

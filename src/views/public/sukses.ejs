@@ -1,0 +1,56 @@
+<%- include('../partials/head', { title, bodyClass: 'page-sukses' }) %>
+<%- include('../partials/nav') %>
+
+<main class="status-page">
+  <div class="container narrow">
+    <article class="success-card">
+      <div class="success-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+      </div>
+      <h1>Pendaftaran Berhasil Dikirim!</h1>
+      <p class="success-lead">Terima kasih, <strong><%= pendaftar.nama_lengkap %></strong>. Pendaftaran Anda di <%= pengaturan.nama_madrasah %> sudah kami terima.</p>
+
+      <div class="ref-box">
+        <span>Nomor Pendaftaran Anda</span>
+        <div class="ref-number">
+          <strong id="refNumber"><%= pendaftar.reference_id %></strong>
+          <button type="button" class="btn btn-sm btn-outline" data-copy="<%= pendaftar.reference_id %>">Salin</button>
+        </div>
+        <small>Simpan atau foto nomor ini. Anda memerlukannya untuk mengecek status seleksi.</small>
+      </div>
+
+      <div class="check-quick">
+        <div class="check-quick-qr">
+          <img src="<%= qrDataUrl %>" alt="Barcode untuk mengecek status pendaftaran <%= pendaftar.reference_id %>" width="180" height="180" data-qr-img>
+          <a class="btn btn-sm btn-outline" href="<%= qrDataUrl %>" download="barcode-<%= pendaftar.reference_id %>.png" data-download-qr>Unduh Barcode</a>
+          <small>Format PNG — bisa disimpan atau dicetak</small>
+        </div>
+        <div class="check-quick-body">
+          <h3>Cek Status Lebih Cepat</h3>
+          <p>Simpan barcode di samping. Kapan pun Anda ingin mengecek status, buka halaman <strong>Cek Status</strong> lalu pilih <strong>Scan Barcode</strong> (kamera atau unggah gambar), atau langsung buka link berikut:</p>
+          <a class="check-quick-link" href="<%= statusUrl %>" data-status-link><%= statusUrl %></a>
+          <div class="check-quick-actions">
+            <a href="<%= statusUrl %>" class="btn btn-primary">Buka Link Cek Status</a>
+            <button type="button" class="btn btn-outline" data-copy="<%= statusUrl %>">Salin Link</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-grid">
+        <div><span>NISN</span><strong><%= pendaftar.nisn %></strong></div>
+        <div><span>Nama Lengkap</span><strong><%= pendaftar.nama_lengkap %></strong></div>
+        <div><span>Asal Sekolah</span><strong><%= pendaftar.nama_sekolah %></strong></div>
+        <div><span>Pilihan Peminatan</span><strong><%= pendaftar.pilihan_peminatan %></strong></div>
+        <div><span>Tahun Ajaran</span><strong><%= pendaftar.tahun_ajaran %></strong></div>
+        <div><span>Status Saat Ini</span><strong><span class="badge badge-<%= status.kelas %>"><%= status.label %></span></strong></div>
+      </div>
+
+      <div class="success-actions">
+        <a href="/" class="btn btn-outline btn-lg">Kembali ke Beranda</a>
+      </div>
+      <p class="hint center"><%= pengaturan.catatan_pengumuman %></p>
+    </article>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

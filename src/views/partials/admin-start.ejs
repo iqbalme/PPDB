@@ -1,0 +1,13 @@
+<%- include('../partials/head', { title, bodyClass: 'page-admin' }) %>
+<div class="admin-shell">
+  <%- include('../partials/admin-side', { active, adminUser }) %>
+  <div class="admin-main">
+    <header class="admin-top">
+      <button type="button" class="admin-toggle" aria-label="Buka menu admin" data-admin-toggle>☰</button>
+      <div class="admin-top-title">
+        <h1><%= title %></h1>
+        <p><%= pengaturan.nama_madrasah %> · Tahun Ajaran <%= pengaturan.tahun_ajaran %></p>
+      </div>
+      <a href="/" target="_blank" rel="noopener" class="btn btn-sm btn-outline">Lihat Situs ↗</a>
+    </header>
+    <div class="admin-content">

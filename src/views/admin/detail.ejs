@@ -1,0 +1,177 @@
+<%- include('../partials/admin-start', { title, active, adminUser }) %>
+<%
+  const v = (x) => (x === null || x === undefined || x === '') ? '—' : x;
+  const jk = p.jenis_kelamin === 'L' ? 'Laki-laki' : (p.jenis_kelamin === 'P' ? 'Perempuan' : p.jenis_kelamin);
+%>
+
+<div class="detail-layout">
+  <div class="detail-main">
+    <section class="panel identity-panel">
+      <div class="identity-head">
+        <div class="identity-avatar" aria-hidden="true"><%= (p.nama_lengkap || '?').charAt(0).toUpperCase() %></div>
+        <div>
+          <h2><%= p.nama_lengkap %></h2>
+          <p class="muted">No. Pendaftaran <strong><%= p.reference_id %></strong> · NISN <strong><%= p.nisn %></strong></p>
+        </div>
+        <span class="badge badge-<%= status.kelas %> badge-lg"><%= status.label %></span>
+      </div>
+      <div class="meta-strip">
+        <span>Didaftarkan <%= f.formatWaktu(p.waktu_pendaftaran) %></span>
+        <span>Tahun ajaran <%= p.tahun_ajaran %></span>
+        <span>IP <%= v(p.ip_user) %></span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Data Pribadi</h2></div>
+      <div class="detail-grid">
+        <div><span>Nama Lengkap</span><strong><%= v(p.nama_lengkap) %></strong></div>
+        <div><span>Email</span><strong><%= v(p.email) %></strong></div>
+        <div><span>NISN</span><strong><%= v(p.nisn) %></strong></div>
+        <div><span>NIK</span><strong><%= v(p.nik) %></strong></div>
+        <div><span>Tempat, Tanggal Lahir</span><strong><%= v(p.tempat_lahir) %>, <%= f.formatTanggal(p.tanggal_lahir) %></strong></div>
+        <div><span>Jenis Kelamin</span><strong><%= v(jk) %></strong></div>
+        <div><span>Agama</span><strong><%= v(p.agama) %></strong></div>
+        <div><span>Hobi</span><strong><%= v(p.hobi) %></strong></div>
+        <div><span>Cita-cita</span><strong><%= v(p.cita_cita) %></strong></div>
+        <div><span>Jumlah Saudara / Anak Ke-</span><strong><%= v(p.jumlah_saudara) %> saudara / anak ke-<%= v(p.anak_ke) %></strong></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Tempat Tinggal &amp; Ekonomi</h2></div>
+      <div class="detail-grid">
+        <div><span>Provinsi</span><strong><%= v(p.provinsi) %></strong></div>
+        <div><span>Kabupaten/Kota</span><strong><%= v(p.kabupaten) %></strong></div>
+        <div><span>Kecamatan</span><strong><%= v(p.kecamatan) %></strong></div>
+        <div><span>Kelurahan/Desa</span><strong><%= v(p.kelurahan) %></strong></div>
+        <div><span>Jenis Tempat Tinggal</span><strong><%= v(p.jenis_tempat_tinggal) %></strong></div>
+        <div><span>Kode Pos</span><strong><%= v(p.kode_pos) %></strong></div>
+        <div class="span-2"><span>Alamat Tinggal</span><strong><%= v(p.alamat_tinggal) %></strong></div>
+        <div><span>Transportasi</span><strong><%= v(p.transportasi) %></strong></div>
+        <div><span>Jarak Rumah ke Madrasah</span><strong><%= v(p.jarak_rumah_madrasah) %></strong></div>
+        <div><span>No. KK</span><strong><%= v(p.no_kk) %></strong></div>
+        <div><span>No. KIP</span><strong><%= v(p.no_kip) %></strong></div>
+        <div><span>Penghasilan per Bulan</span><strong><%= v(p.penghasilan_perbulan) %></strong></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Data Ayah</h2></div>
+      <div class="detail-grid">
+        <div><span>Nama Ayah</span><strong><%= v(p.nama_ayah) %></strong></div>
+        <div><span>NIK Ayah</span><strong><%= v(p.nik_ayah) %></strong></div>
+        <div><span>Tanggal Lahir</span><strong><%= p.tgl_lahir_ayah ? f.formatTanggal(p.tgl_lahir_ayah) : '—' %></strong></div>
+        <div><span>Agama</span><strong><%= v(p.agama_ayah) %></strong></div>
+        <div><span>Pekerjaan</span><strong><%= v(p.pekerjaan_ayah) %></strong></div>
+        <div><span>Pendidikan Terakhir</span><strong><%= v(p.pendidikan_ayah) %></strong></div>
+        <div><span>No. HP</span><strong><%= v(p.no_hp_ayah) %></strong></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Data Ibu</h2></div>
+      <div class="detail-grid">
+        <div><span>Nama Ibu</span><strong><%= v(p.nama_ibu) %></strong></div>
+        <div><span>NIK Ibu</span><strong><%= v(p.nik_ibu) %></strong></div>
+        <div><span>Tanggal Lahir</span><strong><%= p.tgl_lahir_ibu ? f.formatTanggal(p.tgl_lahir_ibu) : '—' %></strong></div>
+        <div><span>Agama</span><strong><%= v(p.agama_ibu) %></strong></div>
+        <div><span>Pekerjaan</span><strong><%= v(p.pekerjaan_ibu) %></strong></div>
+        <div><span>Pendidikan Terakhir</span><strong><%= v(p.pendidikan_ibu) %></strong></div>
+        <div><span>No. HP</span><strong><%= v(p.no_hp_ibu) %></strong></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Data Wali</h2></div>
+      <div class="detail-grid">
+        <div><span>Hubungan dengan Wali</span><strong><%= v(p.hubungan_dengan_wali) %></strong></div>
+        <div><span>Nama Wali</span><strong><%= v(p.nama_wali) %></strong></div>
+        <div><span>NIK Wali</span><strong><%= v(p.nik_wali) %></strong></div>
+        <div><span>Tanggal Lahir</span><strong><%= p.tgl_lahir_wali ? f.formatTanggal(p.tgl_lahir_wali) : '—' %></strong></div>
+        <div><span>Agama</span><strong><%= v(p.agama_wali) %></strong></div>
+        <div><span>Pekerjaan</span><strong><%= v(p.pekerjaan_wali) %></strong></div>
+        <div><span>Pendidikan Terakhir</span><strong><%= v(p.pendidikan_wali) %></strong></div>
+        <div><span>No. HP</span><strong><%= v(p.no_hp_wali) %></strong></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Nilai Rapor Semester 1–5</h2></div>
+      <div class="table-wrap">
+        <table class="table nilai-rekap">
+          <thead>
+            <tr>
+              <th>Mata Pelajaran</th>
+              <% semesterList.forEach((s) => { %><th class="num">Smt <%= s %></th><% }); %>
+              <th class="num">Rata-rata</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% mapelList.forEach((m) => { %>
+              <tr>
+                <th><%= mapelLabel[m] %></th>
+                <% semesterList.forEach((s) => { %><td class="num"><%= v(p[`nilai_smst${s}_${m}`]) %></td><% }); %>
+                <td class="num"><strong><%= Number(p[`rata2_${m}`] || 0).toFixed(2).replace('.', ',') %></strong></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Sekolah Asal &amp; Pilihan Peminatan</h2></div>
+      <div class="detail-grid">
+        <div><span>NPSN Sekolah</span><strong><%= v(p.npsn_sekolah) %></strong></div>
+        <div><span>Nama Sekolah Asal</span><strong><%= v(p.nama_sekolah) %></strong></div>
+        <div><span>Status Sekolah</span><strong><%= v(p.status_sekolah) %></strong></div>
+        <div><span>Pilihan Peminatan</span><strong><%= v(p.pilihan_peminatan) %></strong></div>
+        <div class="span-2"><span>Alamat Sekolah</span><strong><%= v(p.alamat_sekolah) %></strong></div>
+        <div class="span-2"><span>User Agent</span><small class="muted break"><%= v(p.agen_user) %></small></div>
+      </div>
+    </section>
+  </div>
+
+  <aside class="detail-side">
+    <section class="panel action-panel">
+      <div class="panel-head"><h2>Tindakan</h2></div>
+      <p class="muted">Perbarui status seleksi pendaftar ini. Status akan langsung terlihat saat pendaftar mengecek status.</p>
+      <form method="post" action="/admin/pendaftar/<%= p.id %>/status" class="stack-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="field">
+          <label for="statusSelect">Status Pendaftar</label>
+          <select id="statusSelect" name="status" required>
+            <% statusList.forEach((s) => { %>
+              <option value="<%= s.kode %>" <%= Number(p.status_pendaftar) === s.kode ? 'selected' : '' %>><%= s.label %></option>
+            <% }); %>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Simpan Status</button>
+      </form>
+      <% if (p.foto) { %>
+        <div class="foto-box">
+          <span>Pas Foto</span>
+          <a href="/uploads/<%= encodeURIComponent(p.foto) %>" target="_blank" rel="noopener">
+            <img src="/uploads/<%= encodeURIComponent(p.foto) %>" alt="Pas foto <%= p.nama_lengkap %>">
+          </a>
+        </div>
+      <% } else { %>
+        <p class="muted small-note">Pas foto tidak diunggah.</p>
+      <% } %>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Navigasi</h2></div>
+      <div class="quick-actions">
+        <a href="/admin/pendaftar" class="btn btn-outline btn-block">← Kembali ke Daftar</a>
+      </div>
+      <form method="post" action="/admin/pendaftar/<%= p.id %>/hapus" class="danger-zone" data-confirm="Hapus permanen data pendaftar <%= p.nama_lengkap %>? Tindakan ini tidak dapat dibatalkan.">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit" class="btn btn-danger-soft btn-block">Hapus Pendaftar</button>
+      </form>
+    </section>
+  </aside>
+</div>
+
+<%- include('../partials/admin-end') %>

@@ -1,0 +1,88 @@
+<%- include('../partials/head', { title, bodyClass: 'page-status' }) %>
+<%- include('../partials/nav') %>
+
+<main class="status-page">
+  <div class="container narrow">
+    <div class="page-head center">
+      <span class="kicker">Pantau Pendaftaran</span>
+      <h1>Cek Status Pendaftaran</h1>
+      <p>Masukkan nomor pendaftaran dan NISN yang Anda gunakan saat mendaftar, atau scan barcode dari halaman pendaftaran berhasil.</p>
+    </div>
+
+    <form class="search-card" method="get" action="/status" data-status-form>
+      <div class="field">
+        <label for="ref">Nomor Pendaftaran <span class="req">*</span></label>
+        <input id="ref" name="ref" type="text" value="<%= ref %>" placeholder="Contoh: <%= pengaturan.istilah_ppdb %>-20262027-A1B2C3" required autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="nisn">NISN <span class="req">*</span></label>
+        <input id="nisn" name="nisn" type="text" value="<%= nisn %>" placeholder="10 digit NISN" maxlength="10" inputmode="numeric" pattern="[0-9]{10}" required autocomplete="off">
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg">Cek Status</button>
+    </form>
+
+    <div class="scan-card" data-scan-root>
+      <div class="scan-head">
+        <div>
+          <h3>Cek Status dengan Scan Barcode</h3>
+          <p>Gunakan barcode yang Anda simpan dari halaman pendaftaran berhasil. Arahkan kamera ke barcode, atau unggah gambar barcode yang tersimpan.</p>
+        </div>
+        <div class="scan-actions">
+          <button type="button" class="btn btn-outline" data-scan-open>Scan dengan Kamera</button>
+          <label class="btn btn-outline scan-upload-label">
+            Unggah Gambar Barcode
+            <input type="file" accept="image/*" data-scan-file hidden>
+          </label>
+        </div>
+      </div>
+      <p class="scan-status" data-scan-status role="status" aria-live="polite" hidden></p>
+      <div class="scan-stage" data-scan-stage hidden>
+        <video class="scan-video" data-scan-video playsinline muted></video>
+        <div class="scan-frame" aria-hidden="true"></div>
+        <button type="button" class="btn btn-sm btn-outline scan-stop" data-scan-stop>Tutup Kamera</button>
+      </div>
+    </div>
+
+    <% if (dicari && error) { %>
+      <div class="alert alert-error" role="alert"><strong>Belum ditemukan.</strong><p><%= error %></p></div>
+    <% } %>
+
+    <% if (pendaftar) { %>
+      <article class="status-result">
+        <div class="status-result-head">
+          <div>
+            <span class="muted">Nomor Pendaftaran</span>
+            <h2><%= pendaftar.reference_id %></h2>
+          </div>
+          <span class="badge badge-<%= status.kelas %> badge-lg"><%= status.label %></span>
+        </div>
+        <p class="status-desc"><%= status.deskripsi %></p>
+
+        <ol class="timeline timeline-<%= status.kelas %>">
+          <li class="done"><span class="tl-dot"></span><div><strong>Pendaftaran dikirim</strong><small><%= f.formatWaktu(pendaftar.waktu_pendaftaran) %></small></div></li>
+          <li class="<%= Number(pendaftar.status_pendaftar) >= 1 ? 'done' : 'current' %>"><span class="tl-dot"></span><div><strong>Verifikasi data oleh panitia</strong><small><%= Number(pendaftar.status_pendaftar) >= 1 ? 'Selesai diverifikasi' : 'Sedang menunggu verifikasi' %></small></div></li>
+          <li class="<%= Number(pendaftar.status_pendaftar) === 2 ? 'done' : (Number(pendaftar.status_pendaftar) === 3 ? 'rejected' : '') %>"><span class="tl-dot"></span><div><strong>Hasil seleksi</strong><small><%= Number(pendaftar.status_pendaftar) === 2 ? 'Diterima' : (Number(pendaftar.status_pendaftar) === 3 ? 'Tidak diterima' : 'Menunggu pengumuman') %></small></div></li>
+        </ol>
+
+        <div class="detail-grid">
+          <div><span>Nama Lengkap</span><strong><%= pendaftar.nama_lengkap %></strong></div>
+          <div><span>NISN</span><strong><%= pendaftar.nisn %></strong></div>
+          <div><span>Asal Sekolah</span><strong><%= pendaftar.nama_sekolah %> (<%= pendaftar.status_sekolah %>)</strong></div>
+          <div><span>Pilihan Peminatan</span><strong><%= pendaftar.pilihan_peminatan %></strong></div>
+          <div><span>Tahun Ajaran</span><strong><%= pendaftar.tahun_ajaran %></strong></div>
+          <div><span>Waktu Pendaftaran</span><strong><%= f.formatWaktu(pendaftar.waktu_pendaftaran) %></strong></div>
+        </div>
+        <p class="hint center">Status diperbarui secara berkala oleh panitia. Simpan nomor pendaftaran Anda baik-baik.</p>
+      </article>
+    <% } else if (!dicari) { %>
+      <div class="info-strip">
+        <span aria-hidden="true">💡</span>
+        <p>Nomor pendaftaran diberikan setelah Anda berhasil mengirim formulir. Belum mendaftar? <a href="/daftar">Isi formulir pendaftaran</a>.</p>
+      </div>
+    <% } %>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>
+<script src="/static/vendor/jsQR.js?v=<%= aset.qrlib %>" defer></script>
+<script src="/static/js/status.js?v=<%= aset.status %>" defer></script>

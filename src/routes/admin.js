@@ -1,0 +1,715 @@
+'use strict';
+
+const express = require('express');
+const bcrypt = require('bcryptjs');
+const { db } = require('../db/knex');
+const {
+  ambilKategoriLengkap, statusList, statusInfo, formatWaktu, cekStatusPendaftaran,
+} = require('../lib/helpers');
+const { PENGATURAN_DEFAULTS } = require('../lib/options');
+const { hapusFoto, uploadLogo, simpanLogo } = require('../lib/upload');
+const { MAPEL, SEMESTER, MAPEL_LABEL } = require('../lib/validate');
+const { zonaValid, localValid, localKeUtc, DAFTAR_ZONA, DEFAULT_ZONA } = require('../lib/waktu');
+
+const router = express.Router();
+const PAGE_SIZE = 10;
+
+function csrfCheck(req, res, next) {
+  if (req.body && req.body._csrf && req.body._csrf === req.session.csrf) return next();
+  const err = new Error('Sesi formulir sudah kedaluwarsa. Silakan muat ulang halaman lalu coba lagi.');
+  err.status = 403;
+  return next(err);
+}
+
+function setFlash(req, type, message) {
+  req.session.flash = { type, message };
+}
+
+function wajibLogin(req, res, next) {
+  if (req.session.adminUser) return next();
+  setFlash(req, 'error', 'Silakan masuk terlebih dahulu untuk mengakses panel admin.');
+  return res.redirect('/admin/login');
+}
+
+/* ============================ AUTENTIKASI ============================ */
+
+router.get('/login', (req, res) => {
+  if (req.session.adminUser) return res.redirect('/admin');
+  return res.render('admin/login', { title: 'Masuk Admin', old: {}, error: null });
+});
+
+router.post('/login', (req, res, next) => {
+  csrfCheck(req, res, async (err) => {
+    if (err) return next(err);
+    try {
+      const username = String(req.body.username || '').trim();
+      const password = String(req.body.password || '');
+      const user = username ? await db('users').where({ username }).first() : null;
+      const cocok = user ? await bcrypt.compare(password, user.password_hash) : false;
+      if (!cocok) {
+        return res.status(401).render('admin/login', {
+          title: 'Masuk Admin',
+          old: { username },
+          error: 'Username atau password salah.',
+        });
+      }
+      req.session.adminUser = { id: user.id, username: user.username, nama: user.nama };
+      setFlash(req, 'success', `Selamat datang, ${user.nama}.`);
+      return res.redirect('/admin');
+    } catch (e) { return next(e); }
+  });
+});
+
+router.post('/logout', csrfCheck, (req, res) => {
+  req.session.adminUser = null;
+  setFlash(req, 'success', 'Anda sudah keluar dari panel admin.');
+  res.redirect('/admin/login');
+});
+
+/* ============================ DASHBOARD ============================ */
+
+router.get('/', wajibLogin, async (req, res, next) => {
+  try {
+    const tahunAjaran = res.locals.pengaturan.tahun_ajaran;
+    const [group, terbaru, jumlahOpsi] = await Promise.all([
+      db('pendaftar').where({ tahun_ajaran: tahunAjaran })
+        .select('status_pendaftar').count({ total: 'id' }).groupBy('status_pendaftar'),
+      db('pendaftar').where({ tahun_ajaran: tahunAjaran })
+        .select('id', 'reference_id', 'nama_lengkap', 'nisn', 'nama_sekolah', 'status_pendaftar', 'waktu_pendaftaran')
+        .orderBy('waktu_pendaftaran', 'desc').orderBy('id', 'desc').limit(6),
+      db('opsi').count({ total: 'id' }),
+    ]);
+    const hitung = { 0: 0, 1: 0, 2: 0, 3: 0 };
+    let total = 0;
+    for (const g of group) {
+      const n = Number(g.total) || 0;
+      hitung[Number(g.status_pendaftar)] = n;
+      total += n;
+    }
+    res.render('admin/dashboard', {
+      title: 'Dashboard',
+      active: 'dashboard',
+      hitung,
+      total,
+      terbaru,
+      jumlahOpsi: Number(jumlahOpsi[0]?.total || 0),
+      statusList: statusList(),
+    });
+  } catch (err) { next(err); }
+});
+
+/* ============================ PENDAFTAR ============================ */
+
+function escapeLike(s) {
+  return String(s).replace(/[\\%_]/g, '\\$&');
+}
+
+function filterQuery(q, status, tahunAjaran) {
+  const query = db('pendaftar');
+  if (tahunAjaran) query.where('tahun_ajaran', tahunAjaran);
+  if (status !== '' && ['0', '1', '2', '3'].includes(status)) {
+    query.where('status_pendaftar', Number(status));
+  }
+  if (q) {
+    const pola = `%${escapeLike(q.toLowerCase())}%`;
+    query.where((w) => {
+      for (const kolom of ['nama_lengkap', 'nisn', 'nik', 'reference_id', 'nama_sekolah', 'nama_ayah', 'nama_ibu']) {
+        w.orWhereRaw(`LOWER(${kolom}) LIKE ?`, [pola]);
+      }
+    });
+  }
+  return query;
+}
+
+router.get('/pendaftar', wajibLogin, async (req, res, next) => {
+  try {
+    const q = String(req.query.q || '').trim().slice(0, 100);
+    const status = String(req.query.status ?? '').trim();
+    const filterAktif = status !== '' && ['0', '1', '2', '3'].includes(status);
+    const tahunAjaran = res.locals.pengaturan.tahun_ajaran;
+
+    const countRows = await filterQuery(q, status, tahunAjaran).count({ total: 'id' });
+    const total = Number(countRows[0]?.total || 0);
+    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    const page = Math.min(totalPages, Math.max(1, parseInt(req.query.page, 10) || 1));
+
+    const rows = await filterQuery(q, status, tahunAjaran)
+      .select('id', 'reference_id', 'nama_lengkap', 'nisn', 'nama_sekolah', 'status_sekolah', 'status_pendaftar', 'waktu_pendaftaran')
+      .orderBy('waktu_pendaftaran', 'desc').orderBy('id', 'desc')
+      .limit(PAGE_SIZE).offset((page - 1) * PAGE_SIZE);
+
+    const params = new URLSearchParams();
+    if (q) params.set('q', q);
+    if (filterAktif) params.set('status', status);
+    const baseQuery = params.toString();
+
+    res.render('admin/pendaftar', {
+      title: 'Data Pendaftar',
+      active: 'pendaftar',
+      rows,
+      q,
+      status: filterAktif ? status : '',
+      total,
+      page,
+      totalPages,
+      baseQuery,
+      tahunAjaran,
+      statusList: statusList(),
+    });
+  } catch (err) { next(err); }
+});
+
+// Export CSV harus didefinisikan sebelum /pendaftar/:id
+router.get('/pendaftar.csv', wajibLogin, async (req, res, next) => {
+  try {
+    const q = String(req.query.q || '').trim().slice(0, 100);
+    const status = String(req.query.status ?? '').trim();
+    const tahunAjaran = res.locals.pengaturan.tahun_ajaran;
+    const zona = res.locals.pengaturan.zona_waktu;
+    const rows = await filterQuery(q, status, tahunAjaran)
+      .select('*')
+      .orderBy('waktu_pendaftaran', 'desc').orderBy('id', 'desc');
+
+    const kolom = [
+      ['id', 'ID'], ['reference_id', 'No. Pendaftaran'], ['status_pendaftar', 'Status'],
+      ['nama_lengkap', 'Nama Lengkap'], ['email', 'Email'], ['nisn', 'NISN'], ['nik', 'NIK'],
+      ['tempat_lahir', 'Tempat Lahir'], ['tanggal_lahir', 'Tanggal Lahir'], ['agama', 'Agama'],
+      ['jenis_kelamin', 'Jenis Kelamin'], ['hobi', 'Hobi'], ['cita_cita', 'Cita-cita'],
+      ['jumlah_saudara', 'Jumlah Saudara'], ['anak_ke', 'Anak Ke'],
+      ['provinsi', 'Provinsi'], ['kabupaten', 'Kabupaten/Kota'], ['kecamatan', 'Kecamatan'], ['kelurahan', 'Kelurahan/Desa'],
+      ['jenis_tempat_tinggal', 'Jenis Tempat Tinggal'],
+      ['alamat_tinggal', 'Alamat Tinggal'], ['kode_pos', 'Kode Pos'], ['transportasi', 'Transportasi'],
+      ['jarak_rumah_madrasah', 'Jarak Rumah ke Madrasah'], ['no_kip', 'No. KIP'], ['no_kk', 'No. KK'],
+      ['penghasilan_perbulan', 'Penghasilan per Bulan'],
+      ['nama_ayah', 'Nama Ayah'], ['nik_ayah', 'NIK Ayah'], ['tgl_lahir_ayah', 'Tgl Lahir Ayah'],
+      ['agama_ayah', 'Agama Ayah'], ['pekerjaan_ayah', 'Pekerjaan Ayah'], ['pendidikan_ayah', 'Pendidikan Ayah'], ['no_hp_ayah', 'No. HP Ayah'],
+      ['nama_ibu', 'Nama Ibu'], ['nik_ibu', 'NIK Ibu'], ['tgl_lahir_ibu', 'Tgl Lahir Ibu'],
+      ['agama_ibu', 'Agama Ibu'], ['pekerjaan_ibu', 'Pekerjaan Ibu'], ['pendidikan_ibu', 'Pendidikan Ibu'], ['no_hp_ibu', 'No. HP Ibu'],
+      ['hubungan_dengan_wali', 'Hubungan dengan Wali'], ['nama_wali', 'Nama Wali'], ['nik_wali', 'NIK Wali'],
+      ['tgl_lahir_wali', 'Tgl Lahir Wali'], ['agama_wali', 'Agama Wali'], ['pekerjaan_wali', 'Pekerjaan Wali'],
+      ['pendidikan_wali', 'Pendidikan Wali'], ['no_hp_wali', 'No. HP Wali'],
+    ];
+    for (const mapel of MAPEL) {
+      for (const smt of SEMESTER) kolom.push([`nilai_smst${smt}_${mapel}`, `Nilai ${MAPEL_LABEL[mapel]} Smt ${smt}`]);
+      kolom.push([`rata2_${mapel}`, `Rata-rata ${MAPEL_LABEL[mapel]}`]);
+    }
+    kolom.push(
+      ['pilihan_peminatan', 'Pilihan Peminatan'], ['npsn_sekolah', 'NPSN Sekolah'], ['nama_sekolah', 'Nama Sekolah Asal'],
+      ['status_sekolah', 'Status Sekolah'], ['alamat_sekolah', 'Alamat Sekolah Asal'], ['tahun_ajaran', 'Tahun Ajaran'],
+      ['waktu_pendaftaran', 'Waktu Pendaftaran'], ['ip_user', 'IP'],
+    );
+    const esc = (v) => {
+      if (v === null || v === undefined) return '';
+      let s = v instanceof Date ? formatWaktu(v, zona) : String(v);
+      if (/^[=+\-@]/.test(s)) s = `'${s}`; // cegah CSV formula injection
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+    const lines = [kolom.map(([, label]) => esc(label)).join(',')];
+    for (const r of rows) {
+      const nilai = { ...r, status_pendaftar: statusInfo(r.status_pendaftar).label };
+      lines.push(kolom.map(([key]) => esc(nilai[key])).join(','));
+    }
+    const namaFile = `pendaftar-${new Date().toISOString().slice(0, 10)}.csv`;
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${namaFile}"`);
+    res.send(`\uFEFF${lines.join('\r\n')}\r\n`);
+  } catch (err) { next(err); }
+});
+
+// Hapus banyak pendaftar sekaligus (dipanggil dari checkbox di daftar pendaftar)
+router.post('/pendaftar/hapus-bulk', wajibLogin, csrfCheck, async (req, res, next) => {
+  try {
+    const mentah = req.body.ids;
+    const daftar = (Array.isArray(mentah) ? mentah : (mentah ? [mentah] : []))
+      .map((x) => parseInt(x, 10))
+      .filter((n) => Number.isInteger(n) && n > 0);
+    const ids = [...new Set(daftar)].slice(0, 5000);
+
+    const params = new URLSearchParams();
+    const q = String(req.body.q || '').trim().slice(0, 100);
+    const status = String(req.body.status || '').trim();
+    const page = parseInt(req.body.page, 10) || 1;
+    if (q) params.set('q', q);
+    if (['0', '1', '2', '3'].includes(status)) params.set('status', status);
+    if (page > 1) params.set('page', String(page));
+    const tujuan = `/admin/pendaftar${params.toString() ? `?${params.toString()}` : ''}`;
+
+    if (ids.length === 0) {
+      setFlash(req, 'error', 'Pilih minimal satu data pendaftar yang ingin dihapus.');
+      return res.redirect(tujuan);
+    }
+
+    const tahunAjaran = res.locals.pengaturan.tahun_ajaran;
+    const target = await db('pendaftar')
+      .whereIn('id', ids)
+      .andWhere({ tahun_ajaran: tahunAjaran })
+      .select('id', 'foto');
+    if (target.length === 0) {
+      setFlash(req, 'error', 'Data pendaftar yang dipilih tidak ditemukan pada periode aktif.');
+      return res.redirect(tujuan);
+    }
+
+    const idTerhapus = target.map((r) => r.id);
+    await db('pendaftar').whereIn('id', idTerhapus).delete();
+    await Promise.all(target.map((r) => hapusFoto(r.foto)));
+    setFlash(req, 'success', `${idTerhapus.length} data pendaftar berhasil dihapus.`);
+    return res.redirect(tujuan);
+  } catch (err) { return next(err); }
+});
+
+// Ubah status banyak pendaftar sekaligus (dipanggil dari checkbox di daftar pendaftar)
+router.post('/pendaftar/status-bulk', wajibLogin, csrfCheck, async (req, res, next) => {
+  try {
+    const mentah = req.body.ids;
+    const daftar = (Array.isArray(mentah) ? mentah : (mentah ? [mentah] : []))
+      .map((x) => parseInt(x, 10))
+      .filter((n) => Number.isInteger(n) && n > 0);
+    const ids = [...new Set(daftar)].slice(0, 5000);
+
+    const params = new URLSearchParams();
+    const q = String(req.body.q || '').trim().slice(0, 100);
+    const statusFilter = String(req.body.status || '').trim();
+    const page = parseInt(req.body.page, 10) || 1;
+    if (q) params.set('q', q);
+    if (['0', '1', '2', '3'].includes(statusFilter)) params.set('status', statusFilter);
+    if (page > 1) params.set('page', String(page));
+    const tujuan = `/admin/pendaftar${params.toString() ? `?${params.toString()}` : ''}`;
+
+    if (ids.length === 0) {
+      setFlash(req, 'error', 'Pilih minimal satu data pendaftar yang ingin diubah statusnya.');
+      return res.redirect(tujuan);
+    }
+    const kode = String(req.body.status_baru ?? '');
+    if (!['0', '1', '2', '3'].includes(kode)) {
+      setFlash(req, 'error', 'Status yang dipilih tidak valid.');
+      return res.redirect(tujuan);
+    }
+
+    const tahunAjaran = res.locals.pengaturan.tahun_ajaran;
+    const target = await db('pendaftar')
+      .whereIn('id', ids)
+      .andWhere({ tahun_ajaran: tahunAjaran })
+      .select('id');
+    if (target.length === 0) {
+      setFlash(req, 'error', 'Data pendaftar yang dipilih tidak ditemukan pada periode aktif.');
+      return res.redirect(tujuan);
+    }
+
+    const idDiubah = target.map((r) => r.id);
+    await db('pendaftar').whereIn('id', idDiubah).update({ status_pendaftar: Number(kode) });
+    setFlash(req, 'success', `${idDiubah.length} data pendaftar berhasil diubah statusnya menjadi "${statusInfo(kode).label}".`);
+    return res.redirect(tujuan);
+  } catch (err) { return next(err); }
+});
+
+router.get('/pendaftar/:id', wajibLogin, async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!id) return next();
+    const pendaftar = await db('pendaftar').where({ id }).first();
+    if (!pendaftar) return res.status(404).render('public/404', { title: 'Pendaftar Tidak Ditemukan' });
+    return res.render('admin/detail', {
+      title: `Detail Pendaftar — ${pendaftar.nama_lengkap}`,
+      active: 'pendaftar',
+      p: pendaftar,
+      status: statusInfo(pendaftar.status_pendaftar),
+      statusList: statusList(),
+      mapelList: MAPEL,
+      semesterList: SEMESTER,
+      mapelLabel: MAPEL_LABEL,
+    });
+  } catch (err) { return next(err); }
+});
+
+router.post('/pendaftar/:id/status', wajibLogin, csrfCheck, async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const kode = String(req.body.status ?? '');
+    if (!id) return next();
+    if (!['0', '1', '2', '3'].includes(kode)) {
+      setFlash(req, 'error', 'Status yang dipilih tidak valid.');
+      return res.redirect(`/admin/pendaftar/${id}`);
+    }
+    const ada = await db('pendaftar').where({ id }).first('id', 'nama_lengkap');
+    if (!ada) {
+      setFlash(req, 'error', 'Data pendaftar tidak ditemukan.');
+      return res.redirect('/admin/pendaftar');
+    }
+    await db('pendaftar').where({ id }).update({ status_pendaftar: Number(kode) });
+    setFlash(req, 'success', `Status ${ada.nama_lengkap} berhasil diubah menjadi "${statusInfo(kode).label}".`);
+    return res.redirect(`/admin/pendaftar/${id}`);
+  } catch (err) { return next(err); }
+});
+
+router.post('/pendaftar/:id/hapus', wajibLogin, csrfCheck, async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!id) return next();
+    const ada = await db('pendaftar').where({ id }).first('id', 'nama_lengkap', 'foto');
+    if (!ada) {
+      setFlash(req, 'error', 'Data pendaftar tidak ditemukan.');
+      return res.redirect('/admin/pendaftar');
+    }
+    await db('pendaftar').where({ id }).delete();
+    await hapusFoto(ada.foto);
+    setFlash(req, 'success', `Data pendaftar ${ada.nama_lengkap} berhasil dihapus.`);
+    return res.redirect('/admin/pendaftar');
+  } catch (err) { return next(err); }
+});
+
+/* ============================ PILIHAN / OPSI ============================ */
+
+router.get('/pilihan', wajibLogin, async (req, res, next) => {
+  try {
+    const kategori = await ambilKategoriLengkap();
+    res.render('admin/pilihan', {
+      title: 'Kelola Pilihan',
+      active: 'pilihan',
+      kategori,
+    });
+  } catch (err) { next(err); }
+});
+
+router.post('/pilihan/:kode/tambah', wajibLogin, csrfCheck, async (req, res, next) => {
+  try {
+    const kode = req.params.kode;
+    const nilai = String(req.body.nilai || '').trim();
+    const kategori = await db('opsi_kategori').where({ kode }).first();
+    if (!kategori) {
+      setFlash(req, 'error', 'Kategori pilihan tidak ditemukan.');
+      return res.redirect('/admin/pilihan');
+    }
+    if (kategori.terkunci) {
+      setFlash(req, 'error', `"${kategori.label}" bersifat tetap dan tidak dapat ditambah.`);
+      return res.redirect('/admin/pilihan');
+    }
+    if (!nilai) {
+      setFlash(req, 'error', 'Nama pilihan tidak boleh kosong.');
+      return res.redirect(`/admin/pilihan#${kode}`);
+    }
+    if (nilai.length > 255) {
+      setFlash(req, 'error', 'Nama pilihan maksimal 255 karakter.');
+      return res.redirect(`/admin/pilihan#${kode}`);
+    }
+    const duplikat = await db('opsi').where({ kategori_kode: kode, nilai }).first('id');
+    if (duplikat) {
+      setFlash(req, 'error', `Pilihan "${nilai}" sudah ada di ${kategori.label}.`);
+      return res.redirect(`/admin/pilihan#${kode}`);
+    }
+    const maxRow = await db('opsi').where({ kategori_kode: kode }).max({ maks: 'urutan' }).first();
+    const urutan = (Number(maxRow?.maks) || 0) + 10;
+    await db('opsi').insert({ kategori_kode: kode, nilai, urutan });
+    setFlash(req, 'success', `Pilihan "${nilai}" berhasil ditambahkan ke ${kategori.label}.`);
+    return res.redirect(`/admin/pilihan#${kode}`);
+  } catch (err) { return next(err); }
+});
+
+async function ambilOpsiDanKategori(id) {
+  if (!id) return { opsi: null, kategori: null };
+  const opsi = await db('opsi').where({ id }).first();
+  if (!opsi) return { opsi: null, kategori: null };
+  const kategori = await db('opsi_kategori').where({ kode: opsi.kategori_kode }).first();
+  return { opsi, kategori };
+}
+
+router.post('/pilihan/opsi/:id/ubah', wajibLogin, csrfCheck, async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const nilai = String(req.body.nilai || '').trim();
+    const { opsi, kategori } = await ambilOpsiDanKategori(id);
+    if (!opsi || !kategori) {
+      setFlash(req, 'error', 'Pilihan tidak ditemukan.');
+      return res.redirect('/admin/pilihan');
+    }
+    if (kategori.terkunci) {
+      setFlash(req, 'error', `"${kategori.label}" bersifat tetap dan tidak dapat diubah.`);
+      return res.redirect(`/admin/pilihan#${kategori.kode}`);
+    }
+    if (!nilai || nilai.length > 255) {
+      setFlash(req, 'error', 'Nama pilihan wajib diisi dan maksimal 255 karakter.');
+      return res.redirect(`/admin/pilihan#${kategori.kode}`);
+    }
+    const duplikat = await db('opsi').where({ kategori_kode: kategori.kode, nilai }).whereNot({ id }).first('id');
+    if (duplikat) {
+      setFlash(req, 'error', `Pilihan "${nilai}" sudah ada di ${kategori.label}.`);
+      return res.redirect(`/admin/pilihan#${kategori.kode}`);
+    }
+    await db('opsi').where({ id }).update({ nilai });
+    setFlash(req, 'success', `Pilihan "${opsi.nilai}" berhasil diubah menjadi "${nilai}".`);
+    return res.redirect(`/admin/pilihan#${kategori.kode}`);
+  } catch (err) { return next(err); }
+});
+
+router.post('/pilihan/opsi/:id/hapus', wajibLogin, csrfCheck, async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const { opsi, kategori } = await ambilOpsiDanKategori(id);
+    if (!opsi || !kategori) {
+      setFlash(req, 'error', 'Pilihan tidak ditemukan.');
+      return res.redirect('/admin/pilihan');
+    }
+    if (kategori.terkunci) {
+      setFlash(req, 'error', `"${kategori.label}" bersifat tetap dan tidak dapat dihapus.`);
+      return res.redirect(`/admin/pilihan#${kategori.kode}`);
+    }
+    await db('opsi').where({ id }).delete();
+    setFlash(req, 'success', `Pilihan "${opsi.nilai}" berhasil dihapus dari ${kategori.label}.`);
+    return res.redirect(`/admin/pilihan#${kategori.kode}`);
+  } catch (err) { return next(err); }
+});
+
+router.post('/pilihan/opsi/:id/urutan', wajibLogin, csrfCheck, async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const arah = req.body.arah === 'naik' ? -1 : 1;
+    const { opsi, kategori } = await ambilOpsiDanKategori(id);
+    if (!opsi || !kategori) {
+      setFlash(req, 'error', 'Pilihan tidak ditemukan.');
+      return res.redirect('/admin/pilihan');
+    }
+    if (kategori.terkunci) {
+      setFlash(req, 'error', `"${kategori.label}" bersifat tetap dan tidak dapat diurutkan.`);
+      return res.redirect(`/admin/pilihan#${kategori.kode}`);
+    }
+    const semua = await db('opsi').where({ kategori_kode: kategori.kode }).orderBy('urutan', 'asc').orderBy('id', 'asc');
+    const idx = semua.findIndex((o) => o.id === id);
+    const target = idx + arah;
+    if (idx < 0 || target < 0 || target >= semua.length) {
+      return res.redirect(`/admin/pilihan#${kategori.kode}`);
+    }
+    const susunan = semua.slice();
+    [susunan[idx], susunan[target]] = [susunan[target], susunan[idx]];
+    for (let i = 0; i < susunan.length; i++) {
+      await db('opsi').where({ id: susunan[i].id }).update({ urutan: (i + 1) * 10 });
+    }
+    setFlash(req, 'success', `Urutan pilihan "${opsi.nilai}" berhasil diperbarui.`);
+    return res.redirect(`/admin/pilihan#${kategori.kode}`);
+  } catch (err) { return next(err); }
+});
+
+/* ============================ PENGATURAN ============================ */
+
+async function simpanPengaturan(nilai) {
+  const ada = new Set((await db('pengaturan').select('kunci')).map((r) => r.kunci));
+  for (const [kunci, isi] of Object.entries(nilai)) {
+    if (ada.has(kunci)) await db('pengaturan').where({ kunci }).update({ nilai: String(isi) });
+    else { await db('pengaturan').insert({ kunci, nilai: String(isi) }); ada.add(kunci); }
+  }
+}
+
+async function renderPengaturan(req, res, { status = 200, error = null, nilai = null } = {}) {
+  const [periode, hitungRows] = await Promise.all([
+    db('periode').select('id', 'tahun_ajaran').orderBy('tahun_ajaran', 'asc'),
+    db('pendaftar').select('tahun_ajaran').count({ total: 'id' }).groupBy('tahun_ajaran'),
+  ]);
+  const jumlahPeriode = {};
+  for (const r of hitungRows) jumlahPeriode[r.tahun_ajaran] = Number(r.total) || 0;
+  return res.status(status).render('admin/pengaturan', {
+    title: 'Pengaturan Situs',
+    active: 'pengaturan',
+    nilai: nilai || res.locals.pengaturan,
+    periode,
+    jumlahPeriode,
+    daftarZona: DAFTAR_ZONA,
+    error,
+  });
+}
+
+router.get('/pengaturan', wajibLogin, async (req, res, next) => {
+  try {
+    return await renderPengaturan(req, res);
+  } catch (err) { return next(err); }
+});
+
+router.post('/pengaturan', wajibLogin, (req, res, next) => {
+  uploadLogo.single('logo')(req, res, (uploadErr) => {
+    if (uploadErr) {
+      let pesan = 'Gagal mengunggah logo sekolah.';
+      if (uploadErr.code === 'LIMIT_FILE_SIZE') pesan = 'Ukuran logo terlalu besar.';
+      else if (uploadErr.code === 'FORMAT_LOGO') pesan = uploadErr.message;
+      setFlash(req, 'error', pesan);
+      return res.redirect('/admin/pengaturan');
+    }
+    return csrfCheck(req, res, (csrfErr) => {
+      if (csrfErr) return next(csrfErr);
+      return simpanPengaturanHandler(req, res, next);
+    });
+  });
+});
+
+async function simpanPengaturanHandler(req, res, next) {
+  const fileLogo = req.file || null;
+  let logoBaru = '';
+  try {
+    const lama = res.locals.pengaturan;
+    const body = req.body || {};
+    const khusus = ['tahun_ajaran', 'pendaftaran_dibuka', 'status_pendaftaran', 'jadwal_buka', 'jadwal_tutup', 'zona_waktu', 'logo', 'tanggal_lahir_aktif', 'istilah_ppdb'];
+    const baru = {};
+    for (const f of Object.keys(PENGATURAN_DEFAULTS)) {
+      if (khusus.includes(f)) continue;
+      baru[f] = String(body[f] ?? lama[f] ?? '').trim();
+    }
+    baru.istilah_ppdb = String(body.istilah_ppdb ?? lama.istilah_ppdb ?? 'PPDB').trim().toUpperCase();
+    baru.tahun_ajaran = body.tahun_ajaran !== undefined
+      ? String(body.tahun_ajaran).trim()
+      : String(lama.tahun_ajaran || '');
+    baru.tanggal_lahir_aktif = (body.tanggal_lahir_aktif === '1' || body.tanggal_lahir_aktif === '0')
+      ? body.tanggal_lahir_aktif
+      : (lama.tanggal_lahir_aktif === '0' ? '0' : '1');
+
+    let statusBaru;
+    if (body.status_pendaftaran !== undefined) statusBaru = String(body.status_pendaftaran).trim();
+    else if (body.pendaftaran_dibuka !== undefined) statusBaru = body.pendaftaran_dibuka === '1' ? 'dibuka' : 'ditutup';
+    else statusBaru = ['dibuka', 'ditutup', 'terjadwal'].includes(lama.status_pendaftaran) ? lama.status_pendaftaran : 'dibuka';
+    baru.status_pendaftaran = statusBaru;
+
+    const normalJadwal = (v) => String(v ?? '').trim().replace(' ', 'T').slice(0, 16);
+    baru.jadwal_buka = body.jadwal_buka !== undefined ? normalJadwal(body.jadwal_buka) : String(lama.jadwal_buka || '');
+    baru.jadwal_tutup = body.jadwal_tutup !== undefined ? normalJadwal(body.jadwal_tutup) : String(lama.jadwal_tutup || '');
+
+    const zInput = body.zona_waktu !== undefined ? String(body.zona_waktu).trim() : String(lama.zona_waktu || DEFAULT_ZONA);
+    baru.zona_waktu = zInput || DEFAULT_ZONA;
+
+    const logoLama = String(lama.logo || '');
+    if (fileLogo) baru.logo = logoLama; // nama file baru diisi setelah validasi lolos & upload berhasil
+    else if (body.hapus_logo === '1') baru.logo = '';
+    else baru.logo = logoLama;
+
+    const error = (() => {
+      if (!['dibuka', 'ditutup', 'terjadwal'].includes(statusBaru)) return 'Status pendaftaran tidak valid.';
+      if (baru.nama_madrasah.length < 3 || baru.nama_madrasah.length > 120) return 'Nama madrasah harus 3-120 karakter.';
+      if (!/^[A-Z0-9]{2,16}$/.test(baru.istilah_ppdb)) return 'Istilah program harus 2-16 karakter huruf/angka, contoh PPDB, PMB, atau SPMB.';
+      if (!/^\d{4}\/\d{4}$/.test(baru.tahun_ajaran)) return 'Format tahun ajaran harus YYYY/YYYY, contoh 2026/2027.';
+      if (baru.alamat_madrasah.length < 5) return 'Alamat madrasah minimal 5 karakter.';
+      if (baru.catatan_pengumuman.length > 1000) return 'Catatan pengumuman maksimal 1000 karakter.';
+      if (baru.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(baru.email)) return 'Format email tidak valid.';
+      if (!zonaValid(baru.zona_waktu)) return 'Zona waktu tidak dikenali. Pilih salah satu zona waktu yang tersedia.';
+      if (baru.jadwal_buka && !localValid(baru.jadwal_buka)) return 'Format jadwal buka tidak valid.';
+      if (baru.jadwal_tutup && !localValid(baru.jadwal_tutup)) return 'Format jadwal tutup tidak valid.';
+      if (statusBaru === 'terjadwal' && !baru.jadwal_buka && !baru.jadwal_tutup) {
+        return 'Untuk status Terjadwal, isi minimal salah satu: jadwal buka atau jadwal tutup.';
+      }
+      if (statusBaru === 'terjadwal' && baru.jadwal_buka && baru.jadwal_tutup) {
+        const bukaAt = localKeUtc(baru.jadwal_buka, baru.zona_waktu);
+        const tutupAt = localKeUtc(baru.jadwal_tutup, baru.zona_waktu);
+        if (bukaAt && tutupAt && tutupAt.getTime() <= bukaAt.getTime()) {
+          return 'Jadwal tutup harus setelah jadwal buka.';
+        }
+      }
+      for (const f of Object.keys(PENGATURAN_DEFAULTS)) {
+        if (typeof baru[f] === 'string' && baru[f].length > 500 && f !== 'catatan_pengumuman') return `Isian ${f} terlalu panjang.`;
+      }
+      return null;
+    })();
+
+    if (error) {
+      return await renderPengaturan(req, res, {
+        status: 422,
+        error,
+        nilai: { ...lama, ...baru, logo: lama.logo },
+      });
+    }
+
+    if (fileLogo) {
+      try {
+        logoBaru = await simpanLogo(fileLogo);
+      } catch (uploadErr) {
+        console.error('[storage] Gagal mengunggah logo sekolah:', uploadErr);
+        return await renderPengaturan(req, res, {
+          status: 422,
+          error: 'Gagal mengunggah logo sekolah. Silakan coba lagi.',
+          nilai: { ...lama, ...baru, logo: lama.logo },
+        });
+      }
+      baru.logo = logoBaru;
+    }
+
+    // Kolom lama dipertahankan agar kompatibel; nilainya mengikuti status saat ini.
+    baru.pendaftaran_dibuka = cekStatusPendaftaran(baru).buka ? '1' : '0';
+
+    await simpanPengaturan(baru);
+    const adaPeriode = await db('periode').where({ tahun_ajaran: baru.tahun_ajaran }).first('id');
+    if (!adaPeriode) await db('periode').insert({ tahun_ajaran: baru.tahun_ajaran });
+    if (logoLama && logoLama !== baru.logo) await hapusFoto(logoLama);
+
+    setFlash(req, 'success', 'Pengaturan situs berhasil disimpan.');
+    return res.redirect('/admin/pengaturan');
+  } catch (err) {
+    if (logoBaru) await hapusFoto(logoBaru);
+    return next(err);
+  }
+}
+
+/* ============================ PERIODE / TAHUN AJARAN ============================ */
+
+router.post('/periode/tambah', wajibLogin, csrfCheck, async (req, res, next) => {
+  try {
+    const ta = String(req.body.tahun_ajaran || '').trim();
+    const m = /^(\d{4})\/(\d{4})$/.exec(ta);
+    if (!m) {
+      setFlash(req, 'error', 'Format tahun ajaran harus YYYY/YYYY, contoh 2027/2028.');
+      return res.redirect('/admin/pengaturan#periode');
+    }
+    if (Number(m[2]) !== Number(m[1]) + 1) {
+      setFlash(req, 'error', 'Tahun ajaran harus berurutan, contoh 2027/2028.');
+      return res.redirect('/admin/pengaturan#periode');
+    }
+    const sudah = await db('periode').where({ tahun_ajaran: ta }).first('id');
+    if (sudah) {
+      setFlash(req, 'error', `Periode ${res.locals.pengaturan.istilah_ppdb} ${ta} sudah ada.`);
+      return res.redirect('/admin/pengaturan#periode');
+    }
+    await db('periode').insert({ tahun_ajaran: ta });
+    await simpanPengaturan({ tahun_ajaran: ta });
+    setFlash(req, 'success', `Periode ${res.locals.pengaturan.istilah_ppdb} ${ta} ditambahkan dan dijadikan periode aktif. Data pendaftar periode baru masih kosong; pilihan formulir tetap sama.`);
+    return res.redirect('/admin/pengaturan#periode');
+  } catch (err) { return next(err); }
+});
+
+router.post('/periode/:id/aktifkan', wajibLogin, csrfCheck, async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const p = id ? await db('periode').where({ id }).first() : null;
+    if (!p) {
+      setFlash(req, 'error', 'Periode tidak ditemukan.');
+      return res.redirect('/admin/pengaturan#periode');
+    }
+    await simpanPengaturan({ tahun_ajaran: p.tahun_ajaran });
+    setFlash(req, 'success', `Periode aktif sekarang adalah ${p.tahun_ajaran}.`);
+    return res.redirect('/admin/pengaturan#periode');
+  } catch (err) { return next(err); }
+});
+
+router.post('/periode/:id/hapus', wajibLogin, csrfCheck, async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const p = id ? await db('periode').where({ id }).first() : null;
+    if (!p) {
+      setFlash(req, 'error', 'Periode tidak ditemukan.');
+      return res.redirect('/admin/pengaturan#periode');
+    }
+    const semua = await db('periode').select('id', 'tahun_ajaran').orderBy('tahun_ajaran', 'asc');
+    if (semua.length <= 1) {
+      setFlash(req, 'error', `Minimal harus ada satu periode ${res.locals.pengaturan.istilah_ppdb}. Tambahkan periode lain sebelum menghapus periode ini.`);
+      return res.redirect('/admin/pengaturan#periode');
+    }
+    const jumlah = await db('pendaftar').where({ tahun_ajaran: p.tahun_ajaran }).count({ total: 'id' }).first();
+    const n = Number(jumlah?.total || 0);
+    if (n > 0) {
+      setFlash(req, 'error', `Periode ${p.tahun_ajaran} masih memiliki ${n} data pendaftar. Hapus data pendaftar periode tersebut terlebih dahulu (bisa lewat hapus massal di Data Pendaftar setelah periode itu diaktifkan).`);
+      return res.redirect('/admin/pengaturan#periode');
+    }
+    const aktif = res.locals.pengaturan.tahun_ajaran === p.tahun_ajaran;
+    await db('periode').where({ id: p.id }).delete();
+    if (aktif) {
+      const sisa = semua.filter((x) => x.id !== p.id).sort((a, b) => b.tahun_ajaran.localeCompare(a.tahun_ajaran));
+      await simpanPengaturan({ tahun_ajaran: sisa[0].tahun_ajaran });
+      setFlash(req, 'success', `Periode ${p.tahun_ajaran} dihapus. Periode aktif sekarang ${sisa[0].tahun_ajaran}.`);
+    } else {
+      setFlash(req, 'success', `Periode ${p.tahun_ajaran} dihapus.`);
+    }
+    return res.redirect('/admin/pengaturan#periode');
+  } catch (err) { return next(err); }
+});
+
+module.exports = router;
