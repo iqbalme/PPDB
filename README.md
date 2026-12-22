@@ -11,7 +11,7 @@ Satu basis kode dapat digunakan dengan **PostgreSQL, MySQL, atau MariaDB** — c
 - Halaman **Statistik** publik (`/statistik`): jumlah pendaftar tahun ajaran aktif (total + rincian per status) dan grafik jumlah pendaftar per asal sekolah
 - Navigasi atas: Beranda, Statistik, Cek Status, dan satu tombol **Isi Formulir**
 - Formulir pendaftaran 5 bagian: data diri, tempat tinggal & ekonomi, orang tua & wali, nilai rapor semester 1–5 (rata-rata otomatis), sekolah asal & peminatan
-- Pilihan wilayah bertingkat di bagian tempat tinggal: **Provinsi → Kabupaten/Kota → Kecamatan → Kelurahan/Desa** (data master Kemendagri dari `wilayah_rows.csv`, diimpor ke tabel `wilayah`)
+- Pilihan wilayah bertingkat di bagian tempat tinggal: **Provinsi → Kabupaten/Kota → Kecamatan → Kelurahan/Desa** (data master Kemendagri dari seed bawaan `data/wilayah_rows.csv.gz`, diimpor ke tabel `wilayah`)
 - Validasi lengkap di server (NISN 10 digit, NIK/KK 16 digit, nilai 0–100, keunikan NISN & NIK, kecocokan kode wilayah dengan induknya, dsb.)
 - **Tanggal lahir & jenis kelamin otomatis dari NIK**: NIK siswa, ayah, ibu, dan wali divalidasi (16 digit + tanggal lahir yang dikodekan); bila valid, tanggal lahir terisi otomatis, dan untuk siswa jenis kelamin ikut terpilih otomatis. Admin dapat mengatur apakah tanggal lahir (dan jenis kelamin siswa) boleh diedit atau dikunci sepenuhnya mengikuti NIK
 - **Data wali mengikuti Ayah/Ibu**: bila hubungan wali dipilih Ayah atau Ibu, seluruh data wali tersalin otomatis dari data ayah/ibu dan terkunci; bila hubungan lain, data wali bebas diisi
@@ -48,7 +48,7 @@ npm run dev          # http://localhost:3000
 
 - Panel admin: `http://localhost:3000/admin` (default `admin` / `admin123` dari `.env`)
 - Ganti password admin melalui `ADMIN_PASSWORD` di `.env`, lalu restart aplikasi.
-- File `wilayah_rows.csv` (data wilayah Kemendagri) harus tetap ada di root project. Saat `migrate`/start pertama kali, isinya diimpor otomatis ke tabel `wilayah` (34 provinsi, 514 kabupaten/kota, 7.230 kecamatan, 83.441 kelurahan/desa). Setelah terimpor, start berikutnya tidak mengimpor ulang.
+- Seed wilayah `data/wilayah_rows.csv.gz` (data Kemendagri, sudah termasuk di project) diimpor otomatis ke tabel `wilayah` saat `migrate`/start pertama kali (34 provinsi, 514 kabupaten/kota, 7.230 kecamatan, 83.441 kelurahan/desa). Setelah terimpor, start berikutnya tidak mengimpor ulang. Bila ada file `wilayah_rows.csv` mentah di root project, file itu dipakai sebagai fallback.
 
 ## Struktur Folder
 
@@ -65,7 +65,7 @@ src/
   views/               template EJS (public/, admin/, partials/)
 public/                css/, js/, img/, vendor/ (jsQR.js)
 scripts/               migrate.js, seed.js
-wilayah_rows.csv       data master wilayah (sumber impor tabel wilayah)
+data/wilayah_rows.csv.gz  seed data master wilayah (sumber impor tabel wilayah)
 uploads/               foto pendaftar & logo (mode penyimpanan lokal; mode S3 memakai bucket)
 docs/                  dokumentasi lengkap
 .ai/                   catatan kerja agen (GUIDE.md, STATE.md)

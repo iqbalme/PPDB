@@ -50,14 +50,14 @@ npm run migrate
 Perintah ini akan:
 1. Membuat tabel `wilayah`, `opsi_kategori`, `opsi`, `users`, `pengaturan`, `pendaftar` jika belum ada
 2. Menambahkan kolom wilayah (`provinsi_kode`, `provinsi`, `kabupaten_kode`, `kabupaten`, `kecamatan_kode`, `kecamatan`, `kelurahan_kode`, `kelurahan`) ke tabel `pendaftar` bila database dibuat sebelum fitur wilayah ada
-3. Mengimpor data wilayah dari `wilayah_rows.csv` ke tabel `wilayah` bila tabel tersebut masih kosong (34 provinsi, 514 kabupaten/kota, 7.230 kecamatan, 83.441 kelurahan/desa)
+3. Mengimpor data wilayah dari seed bawaan `data/wilayah_rows.csv.gz` ke tabel `wilayah` bila tabel tersebut masih kosong (34 provinsi, 514 kabupaten/kota, 7.230 kecamatan, 83.441 kelurahan/desa)
 4. Mengisi daftar pilihan awal (agama, hobi, cita-cita, dll.)
 5. Mengisi pengaturan situs bawaan
 6. Membuat akun admin dari `ADMIN_USERNAME` + `ADMIN_PASSWORD`
 
 Perintah ini aman dijalankan berulang kali. Saat `npm start`/`npm run dev`, langkah yang sama juga dijalankan otomatis.
 
-> **Data wilayah:** pastikan file `wilayah_rows.csv` (kolom `id,kode,nama`) tetap berada di root project. Impor pertama kali membutuhkan koneksi database aktif beberapa detik; setelah tabel `wilayah` terisi, impor tidak diulang. Jika file dihapus dan tabel masih berisi data, aplikasi tetap berjalan normal.
+> **Data wilayah:** seed master wilayah sudah disertakan di project pada `data/wilayah_rows.csv.gz` (kolom `id,kode,nama`), jadi instalasi di mesin lain langsung terisi otomatis. Impor pertama kali membutuhkan koneksi database aktif beberapa detik; setelah tabel `wilayah` terisi, impor tidak diulang. Jika ada `wilayah_rows.csv` mentah di root, file itu dipakai sebagai fallback.
 
 **Reset total (hapus semua data):**
 
@@ -95,4 +95,4 @@ Tidak perlu install ulang atau ubah kode. Cukup:
 | Login admin gagal setelah ganti password di `.env` | Restart aplikasi — password admin disinkronkan dari `.env` saat start. |
 | Port 3000 sudah dipakai | Ubah `PORT` di `.env`. |
 | Foto gagal diunggah | Pastikan folder `uploads/` dapat ditulis dan ukuran file ≤ `UPLOAD_MAX_MB`. |
-| Dropdown provinsi kosong / data wilayah tidak ada | Pastikan `wilayah_rows.csv` ada di root project lalu jalankan `npm run migrate` (atau restart aplikasi). Cek tabel `wilayah` berisi 91.219 baris. |
+| Dropdown provinsi kosong / data wilayah tidak ada | Pastikan `data/wilayah_rows.csv.gz` ada di project lalu jalankan `npm run migrate` (atau restart aplikasi). Cek tabel `wilayah` berisi 91.219 baris. |

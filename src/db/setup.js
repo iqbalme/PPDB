@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 const bcrypt = require('bcryptjs');
 const { db, client } = require('./knex');
 const { KATEGORI_DEFAULTS, PENGATURAN_DEFAULTS } = require('../lib/options');
@@ -9,6 +10,8 @@ const { KATEGORI_DEFAULTS, PENGATURAN_DEFAULTS } = require('../lib/options');
 const MATA_PELAJARAN = ['bhs_indo', 'ipa', 'ips', 'matematika'];
 const NILAI_SEMESTER = [1, 2, 3, 4, 5];
 
+// Seed wilayah bawaan (terkompresi) + fallback file CSV mentah di root project bila ada.
+const WILAYAH_SEED_GZ = path.join(__dirname, '..', '..', 'data', 'wilayah_rows.csv.gz');
 const WILAYAH_CSV = path.join(__dirname, '..', '..', 'wilayah_rows.csv');
 const UKURAN_BATCH_WILAYAH = 1500;
 
@@ -228,16 +231,20 @@ function parseWilayahCsv(teks) {
   return rows;
 }
 
-/** Impor data wilayah dari CSV bila tabel wilayah masih kosong. */
+/** Impor data wilayah dari seed bawaan (data/wilayah_rows.csv.gz) atau CSV root bila tabel masih kosong. */
 async function seedWilayah({ log = true } = {}) {
   const hitung = await db('wilayah').count({ total: 'kode' });
   if (Number(hitung[0]?.total || 0) > 0) return;
-  if (!fs.existsSync(WILAYAH_CSV)) {
-    if (log) console.warn('[init] File wilayah_rows.csv tidak ditemukan; data wilayah belum diimpor.');
+  const sumber = fs.existsSync(WILAYAH_SEED_GZ) ? WILAYAH_SEED_GZ : (fs.existsSync(WILAYAH_CSV) ? WILAYAH_CSV : null);
+  if (!sumber) {
+    if (log) console.warn('[init] File seed wilayah (data/wilayah_rows.csv.gz) tidak ditemukan; data wilayah belum diimpor.');
     return;
   }
-  const rows = parseWilayahCsv(fs.readFileSync(WILAYAH_CSV, 'utf8'));
-  if (log) console.log(`[init] Mengimpor ${rows.length} data wilayah dari wilayah_rows.csv...`);
+  const mentah = fs.readFileSync(sumber);
+  const teks = sumber.endsWith('.gz') ? zlib.gunzipSync(mentah).toString('utf8') : mentah.toString('utf8');
+  const rows = parseWilayahCsv(teks);
+  const namaSumber = path.relative(path.join(__dirname, '..', '..'), sumber).replace(/\\/g, '/');
+  if (log) console.log(`[init] Mengimpor ${rows.length} data wilayah dari ${namaSumber}...`);
   await db.transaction(async (trx) => {
     for (let i = 0; i < rows.length; i += UKURAN_BATCH_WILAYAH) {
       await trx('wilayah').insert(rows.slice(i, i + UKURAN_BATCH_WILAYAH));

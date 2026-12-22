@@ -18,7 +18,7 @@
 - Database aktif: PostgreSQL (Neon) via DATABASE_URL di .env
 - Akun admin awal: admin / admin123 (dari env ADMIN_USERNAME/ADMIN_PASSWORD, disinkronkan saat start)
 - Kategori `status_sekolah` terkunci: hanya Negeri & Swasta
-- Wilayah: master di tabel `wilayah` (sumber `wilayah_rows.csv`, tidak diedit dari menu Kelola Pilihan); `pendaftar` menyimpan kode + nama snapshot
+- Wilayah: master di tabel `wilayah` (sumber seed `data/wilayah_rows.csv.gz`, tidak diedit dari menu Kelola Pilihan); `pendaftar` menyimpan kode + nama snapshot
 - Tanggal lahir & jenis kelamin dari NIK: digit 7-12 NIK = DDMMYY (tanggal + 40 = perempuan → jenis kelamin P); pengaturan `tanggal_lahir_aktif` default `'1'`
 - Wali = Ayah/Ibu: data wali selalu disamakan dengan ayah/ibu (klien & server); hubungan lain bebas
 - Barcode: `qrcode` (server) + `jsqr` (klien, di-vendor di `public/vendor/jsQR.js`); QR memuat URL absolut sesuai host request. Kamera butuh HTTPS atau localhost; unggah gambar barcode bekerja di semua host

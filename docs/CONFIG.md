@@ -73,9 +73,9 @@ Jika URL mengandung karakter khusus pada password (mis. `@`, `#`, `:`), encode t
 
 ## Data Wilayah (Provinsi s.d. Kelurahan/Desa)
 
-- Sumber data: file `wilayah_rows.csv` di root project (format `id,kode,nama`, kode Kemendagri).
+- Sumber data: file seed `data/wilayah_rows.csv.gz` di dalam project (format CSV `id,kode,nama`, kode Kemendagri; fallback `wilayah_rows.csv` di root bila ada).
 - Tabel: `wilayah` (`kode` sebagai primary key, `nama`, `tingkat` 1=provinsi / 2=kabupaten/kota / 3=kecamatan / 4=kelurahan/desa, `kode_induk`).
 - Impor berjalan otomatis saat `npm run migrate`, `npm run seed`, atau saat aplikasi start, hanya jika tabel `wilayah` masih kosong.
 - Formulir pendaftaran memuat pilihan bertingkat lewat API `GET /api/wilayah/:kode/anak` (anak wilayah dari suatu kode). Pilihan disimpan di `pendaftar` sebagai kode + nama snapshot: `provinsi_kode`, `provinsi`, `kabupaten_kode`, `kabupaten`, `kecamatan_kode`, `kecamatan`, `kelurahan_kode`, `kelurahan`.
 - Validasi server memastikan kode yang dikirim ada di master dan cocok dengan induknya (kabupaten harus di bawah provinsi terpilih, dst.).
-- Data wilayah tidak dikelola dari menu **Kelola Pilihan**; untuk memperbarui master wilayah, ganti `wilayah_rows.csv` lalu kosongkan tabel `wilayah` (atau `npm run migrate -- --fresh`) dan jalankan migrasi ulang.
+- Data wilayah tidak dikelola dari menu **Kelola Pilihan**; untuk memperbarui master wilayah, perbarui data di database lalu ekspor ulang seed dengan `node scripts/export-wilayah.js` (atau ganti `data/wilayah_rows.csv.gz`), lalu kosongkan tabel `wilayah` (atau `npm run migrate -- --fresh`) dan jalankan migrasi ulang.

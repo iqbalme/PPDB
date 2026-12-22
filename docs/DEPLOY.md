@@ -8,7 +8,7 @@ Aplikasi ini bersifat **stateless**: sesi disimpan di cookie bertanda tangan, ko
    - `DATABASE_URL` mengarah ke database produksi
    - `SESSION_SECRET` diganti string acak panjang, misal hasil `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
    - `ADMIN_PASSWORD` diganti password kuat
-2. Pastikan `wilayah_rows.csv` ikut ter-deploy di root project (dibutuhkan untuk impor master wilayah saat `npm run migrate`/start pertama). Jalankan `npm run migrate` (atau biarkan aplikasi menjalankannya saat start).
+2. Pastikan folder `data/wilayah_rows.csv.gz` (seed master wilayah bawaan) ikut ter-deploy (sudah termasuk dalam repo). Jalankan `npm run migrate` (atau biarkan aplikasi menjalankannya saat start) agar tabel `wilayah` terisi otomatis.
 3. Penyimpanan file: **disarankan object storage S3-compatible** (Neon Object Storage, Supabase Storage, AWS S3, R2, MinIO) dengan mengisi variabel `AWS_*` + `STORAGE_BUCKET` di `.env` (lihat `docs/CONFIG.md`). Jika memakai mode lokal, folder `uploads/` harus **persisten** (berisi pas foto pendaftar & logo); di PaaS gunakan volume/disk permanen.
 4. Pasang HTTPS di depan aplikasi (reverse proxy / fitur SSL platform) agar cookie & data aman.
 
