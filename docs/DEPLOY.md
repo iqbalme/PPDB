@@ -8,6 +8,7 @@ Aplikasi ini bersifat **stateless**: sesi disimpan di cookie bertanda tangan, ko
    - `DATABASE_URL` mengarah ke database produksi
    - `SESSION_SECRET` diganti string acak panjang, misal hasil `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
    - `ADMIN_PASSWORD` diganti password kuat
+   - `SITE_URL` diisi URL publik final, mis. `https://ppdb.sekolah.sch.id` (dipakai canonical, Open Graph, JSON-LD, `robots.txt`, dan `sitemap.xml`)
 2. Pastikan folder `data/wilayah_rows.csv.gz` (seed master wilayah bawaan) ikut ter-deploy (sudah termasuk dalam repo). Jalankan `npm run migrate` (atau biarkan aplikasi menjalankannya saat start) agar tabel `wilayah` terisi otomatis.
 3. Penyimpanan file: **disarankan object storage S3-compatible** (Neon Object Storage, Supabase Storage, AWS S3, R2, MinIO) dengan mengisi variabel `AWS_*` + `STORAGE_BUCKET` di `.env` (lihat `docs/CONFIG.md`). Jika memakai mode lokal, folder `uploads/` harus **persisten** (berisi pas foto pendaftar & logo); di PaaS gunakan volume/disk permanen.
 4. Pasang HTTPS di depan aplikasi (reverse proxy / fitur SSL platform) agar cookie & data aman.
@@ -80,6 +81,7 @@ Project sudah dilengkapi `vercel.json` dan `api/index.js`, sehingga bisa dideplo
    - `DATABASE_URL` — connection string database (Neon/PostgreSQL dengan `?sslmode=require`, atau MySQL/MariaDB).
    - `SESSION_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_NAMA`.
    - `UPLOAD_MAX_MB` (opsional), `APP_TIMEZONE` (opsional).
+   - `SITE_URL` — URL publik produksi, mis. `https://ppdb.sekolah.sch.id`. Jika kosong, aplikasi memakai `VERCEL_PROJECT_PRODUCTION_URL` yang disediakan Vercel untuk canonical, Open Graph, JSON-LD, `robots.txt`, dan `sitemap.xml`.
    - **Penyimpanan file wajib S3-compatible** karena filesystem Vercel read-only:
      ```env
      STORAGE_DRIVER=s3
@@ -109,7 +111,7 @@ Catatan Vercel:
 2. Buat layanan **Web Service** baru, hubungkan repo.
 3. Build command: `npm install`
 4. Start command: `npm start`
-5. Tambahkan environment variables: `DATABASE_URL`, `SESSION_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_NAMA`, `UPLOAD_MAX_MB`, `APP_TIMEZONE`. Untuk penyimpanan file eksternal tambahkan juga `STORAGE_DRIVER=s3`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `STORAGE_BUCKET`.
+5. Tambahkan environment variables: `DATABASE_URL`, `SESSION_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_NAMA`, `UPLOAD_MAX_MB`, `APP_TIMEZONE`, `SITE_URL`. Untuk penyimpanan file eksternal tambahkan juga `STORAGE_DRIVER=s3`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `STORAGE_BUCKET`.
    - Untuk PostgreSQL di Render/Neon, salin connection string lengkap (dengan `?sslmode=require`).
    - Untuk MySQL/MariaDB (mis. Aiven/PlanetScale/Railway), gunakan format `mysql://...` atau `mariadb://...`.
 6. Deploy. Aplikasi otomatis membuat tabel & data awal saat start pertama.

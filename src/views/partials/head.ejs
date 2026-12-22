@@ -3,9 +3,36 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><%= title %> · <%= pengaturan.nama_madrasah %></title>
-  <meta name="description" content="Penerimaan Peserta Didik Baru <%= pengaturan.nama_madrasah %> tahun ajaran <%= pengaturan.tahun_ajaran %>.">
+  <title><%= seo.judul %></title>
+  <meta name="description" content="<%= seo.deskripsi %>">
+  <meta name="robots" content="<%= seo.robots %>">
+  <meta name="theme-color" content="<%= seo.themeColor %>">
+  <% if (seo.canonical) { %>
+  <link rel="canonical" href="<%= seo.canonical %>">
+  <% } %>
+  <meta property="og:locale" content="<%= seo.locale %>">
+  <meta property="og:type" content="<%= seo.tipe %>">
+  <meta property="og:site_name" content="<%= seo.namaSitus %>">
+  <meta property="og:title" content="<%= seo.judul %>">
+  <meta property="og:description" content="<%= seo.deskripsi %>">
+  <% if (seo.canonical) { %>
+  <meta property="og:url" content="<%= seo.canonical %>">
+  <% } %>
+  <% if (seo.gambar) { %>
+  <meta property="og:image" content="<%= seo.gambar %>">
+  <meta property="og:image:alt" content="<%= seo.gambarAlt %>">
+  <% } %>
+  <meta name="twitter:card" content="<%= seo.gambar ? 'summary_large_image' : 'summary' %>">
+  <meta name="twitter:title" content="<%= seo.judul %>">
+  <meta name="twitter:description" content="<%= seo.deskripsi %>">
+  <% if (seo.gambar) { %>
+  <meta name="twitter:image" content="<%= seo.gambar %>">
+  <meta name="twitter:image:alt" content="<%= seo.gambarAlt %>">
+  <% } %>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f6b4f'/%3E%3Cpath d='M12 26 32 16l20 10-20 10z' fill='%23fff'/%3E%3Cpath d='M20 32v10c0 4 5 7 12 7s12-3 12-7V32l-12 6z' fill='%23bff0da'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/static/css/style.css?v=<%= aset.css %>">
+  <% if (seo.jsonLdTeks) { %>
+  <script type="application/ld+json"><%- seo.jsonLdTeks %></script>
+  <% } %>
 </head>
 <body class="<%= typeof bodyClass !== 'undefined' ? bodyClass : '' %>">

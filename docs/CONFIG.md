@@ -11,6 +11,7 @@ Semua konfigurasi dibaca dari file `.env` di root project. Contoh lengkap ada di
 | `PORT` | Tidak | `3000` | Port HTTP aplikasi. Default `3000`. |
 | `HOST` | Tidak | `0.0.0.0` | Alamat bind server. Default `0.0.0.0` (bisa diakses jaringan). |
 | `SESSION_SECRET` | Disarankan | string acak 64 karakter | Kunci penanda tangan cookie sesi. **Wajib diganti di produksi.** Jika diubah, semua pengguna harus login ulang. |
+| `SITE_URL` | Disarankan di produksi | `https://ppdb.sekolah.sch.id` | URL publik situs (origin, tanpa path) untuk `<link rel="canonical">`, Open Graph, JSON-LD, `robots.txt`, dan `sitemap.xml`. Alias: `APP_URL`. Jika kosong, di Vercel memakai `VERCEL_PROJECT_PRODUCTION_URL`, selain itu memakai host request (di belakang reverse proxy pastikan `X-Forwarded-Proto`/`X-Forwarded-Host` benar). |
 | `ADMIN_USERNAME` | Tidak | `admin` | Username admin awal. Default `admin`. |
 | `ADMIN_PASSWORD` | Tidak | `admin123` | Password admin. Disinkronkan otomatis ke database setiap aplikasi start (jika berbeda dari hash tersimpan, hash diperbarui). Ganti sebelum produksi. |
 | `ADMIN_NAMA` | Tidak | `Administrator` | Nama tampilan admin. |
@@ -57,6 +58,16 @@ Jika URL mengandung karakter khusus pada password (mis. `@`, `#`, `:`), encode t
 - Contoh endpoint: Neon Object Storage `https://<id>.storage.<region>.aws.neon.tech` (wajib path-style, `S3_FORCE_PATH_STYLE=true`); Supabase Storage `https://<project>.supabase.co/storage/v1/s3`; AWS S3 kosongkan `AWS_ENDPOINT_URL_S3` dan isi `AWS_REGION`; Cloudflare R2 `https://<account>.r2.cloudflarestorage.com`; MinIO `http://host:9000`.
 - File baru diunggah **setelah validasi lolos**. Saat logo diganti/dihapus atau pendaftar dihapus, objek lama di bucket ikut dihapus. Jika unggah gagal, pendaftar melihat pesan kesalahan dan tidak ada objek tertinggal.
 - Saat server start, log menampilkan mode aktif, mis. `[storage] Penyimpanan file: S3 (demo-uploads @ https://...)` atau `lokal (...)`.
+
+## SEO & Mesin Pencari
+
+- **Metadata dinamis** diatur di `src/lib/seo.js` dan partial `src/views/partials/head.ejs`: judul unik per halaman, meta description, canonical, Open Graph, Twitter Card, `theme-color`, dan JSON-LD (`EducationalOrganization`, `WebSite`, `WebPage`, `BreadcrumbList`). Nama madrasah, istilah program, tahun ajaran, alamat, telepon, email, dan logo mengikuti menu **Pengaturan**.
+- **`GET /robots.txt`** dan **`GET /sitemap.xml`** dibuat dinamis. Sitemap memuat `/` dan `/statistik`; `/daftar` dan `/status` hanya dimasukkan saat pendaftaran sedang dibuka. Isi `SITE_URL` di produksi agar URL kanonis/sitemap memakai domain publik yang benar.
+- **Halaman noindex**: seluruh panel admin (`/admin*`), `/sukses/:ref`, `/status` yang memiliki query pencarian (`/status?ref=...`), halaman pendaftaran ditutup, 404, dan halaman error. Header `X-Robots-Tag` dikirim bersamaan dengan meta robots.
+- **robots.txt** memblokir `/admin`, `/api/`, `/sukses/`, `/status?`, dan `/uploads/` (foto pendaftar bersifat pribadi; logo tetap tampil di halaman publik).
+- **301 trailing slash**: URL `GET/HEAD` dengan garis miring di akhir (mis. `/statistik/`) dialihkan permanen ke versi tanpa garis miring sambil mempertahankan query string.
+- **Performa**: respons teks (HTML/CSS/JS/JSON) dikompresi (`compression`, ambang 4 KB). Aset `/static/*` memakai `Cache-Control: public, max-age=30 hari, immutable`; seluruh referensi aset di template memakai `?v=<versi>` sehingga pembaruan file langsung terambil setelah restart/deploy. Foto/logo di `/uploads/` di-cache 1 hari.
+- **Favicon** memakai SVG inline bawaan; **og:image** memakai logo sekolah yang diunggah (bila ada). Jika logo belum diunggah, tag gambar Open Graph/Twitter tidak ditampilkan.
 
 ## Catatan Penting
 

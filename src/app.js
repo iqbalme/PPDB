@@ -4,6 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const express = require('express');
+const compression = require('compression');
 const cookieSession = require('cookie-session');
 const multer = require('multer');
 
@@ -16,6 +17,7 @@ const publicRoutes = require('./routes/public');
 const adminRoutes = require('./routes/admin');
 const wilayahRoutes = require('./routes/wilayah');
 const { UPLOAD_DIR, ambilFile, STORAGE_DRIVER } = require('./lib/upload');
+const { middlewareSeo } = require('./lib/seo');
 
 const app = express();
 const ROOT = path.join(__dirname, '..');
@@ -44,7 +46,28 @@ app.set('trust proxy', 1);
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
-app.use('/static', express.static(path.join(ROOT, 'public'), { maxAge: '1h' }));
+// Metadata SEO (judul, deskripsi, kanonis, robots, Open Graph, JSON-LD) untuk semua halaman.
+// Dipasang paling awal agar halaman error sebelum middleware data pun tetap mendapat metadata.
+app.use(middlewareSeo);
+
+// URL dengan garis miring di akhir (selain "/") dialihkan permanen ke versi tanpa garis miring.
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  const original = req.originalUrl || req.url || '';
+  const tanya = original.indexOf('?');
+  const pathname = tanya === -1 ? original : original.slice(0, tanya);
+  if (pathname.length > 1 && pathname.endsWith('/')) {
+    const tujuan = `/${pathname.replace(/^\/+/, '').replace(/\/+$/, '')}`;
+    return res.redirect(301, tujuan + (tanya === -1 ? '' : original.slice(tanya)));
+  }
+  return next();
+});
+
+// Kompresi gzip/deflate/Brotli untuk respons teks yang cukup besar (HTML, CSS, JS, JSON).
+app.use(compression({ threshold: '4kb' }));
+
+// Seluruh aset statis di template memakai ?v=<versi>, sehingga aman di-cache lama.
+app.use('/static', express.static(path.join(ROOT, 'public'), { maxAge: '30d', immutable: true }));
 
 // File unggahan (foto pendaftar & logo): mode lokal memakai folder uploads/,
 // mode S3-compatible dilayani lewat proxy /uploads/<nama> dari bucket privat.
@@ -147,13 +170,21 @@ app.use((err, req, res, next) => {
   }
 
   const kembali = (req.method === 'POST' && req.headers.referer) ? req.headers.referer : null;
+  // Error bisa terjadi sebelum middleware lokal terpasang (mis. body terlalu besar):
+  // lengkapi lokal minimum agar template error & metadata SEO tetap dapat dirender.
+  if (!res.locals.pengaturan) {
+    res.locals.pengaturan = { nama_madrasah: 'PPDB', istilah_ppdb: 'PPDB', tahun_ajaran: '', alamat_madrasah: '-', telepon: '-', email: '-' };
+  }
+  if (!res.locals.aset) res.locals.aset = ASET;
+  if (!res.locals.flash) res.locals.flash = null;
+  res.locals.currentPath = res.locals.currentPath || req.path;
   res.status(status).render('public/error', {
     title: `Kesalahan ${status}`,
     status,
     pesan,
     kembali,
-    pengaturan: res.locals.pengaturan || { nama_madrasah: 'PPDB', istilah_ppdb: 'PPDB', tahun_ajaran: '', alamat_madrasah: '-', telepon: '-', email: '-' },
-    currentPath: res.locals.currentPath || req.path,
+    pengaturan: res.locals.pengaturan,
+    currentPath: res.locals.currentPath,
   });
 });
 

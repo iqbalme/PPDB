@@ -21,6 +21,7 @@ Satu basis kode dapat digunakan dengan **PostgreSQL, MySQL, atau MariaDB** — c
 - Saat pendaftaran ditutup (manual atau di luar jadwal), halaman `/daftar` **dan** `/status` menampilkan halaman pemberitahuan yang sama (termasuk informasi jadwal buka/tutup bila dijadwalkan)
 - Logo sekolah dapat diunggah di Pengaturan dan otomatis menggantikan logo bawaan pada header, footer, halaman login admin, dan sidebar admin
 - Pustaka QR: `qrcode` (membuat QR di server) dan `jsqr` (memindai QR di browser; disalin ke `public/vendor/jsQR.js`)
+- **SEO ramah mesin pencari**: judul & deskripsi unik per halaman, canonical, Open Graph/Twitter Card, JSON-LD (organisasi pendidikan, situs, halaman, breadcrumb), `robots.txt` dan `sitemap.xml` dinamis, redirect 301 trailing slash, serta `noindex` untuk admin, halaman sukses, hasil cek status ber-query, halaman ditutup, 404, dan error. Kompresi gzip/Brotli dan cache aset statis 30 hari (`?v=`) untuk performa lebih baik
 
 **Panel admin (`/admin`)**
 - Login multi-pengguna dengan password ter-hash (bcrypt) dan **role**: **Admin** (akses penuh) atau **Operator** (hanya Data Pendaftar)
@@ -37,7 +38,7 @@ Satu basis kode dapat digunakan dengan **PostgreSQL, MySQL, atau MariaDB** — c
 - Node.js 18+ · Express 5 · EJS
 - Knex (query builder + schema builder portabel) · `pg` · `mysql2`
 - `cookie-session` (sesi stateless) · `bcryptjs` · `multer` · `dotenv` · `qrcode` (QR server-side) · `jsqr` (pemindai QR di browser, di-vendor di `public/vendor/jsQR.js`)
-- Tanpa build step / framework frontend; CSS & JS ditulis langsung di `public/`
+- Tanpa build step / framework frontend; CSS & JS ditulis langsung di `public/` · `compression` (gzip/deflate/Brotli)
 
 ## Mulai Cepat
 
@@ -60,7 +61,7 @@ src/
   app.js               middleware, routes, error handler
   db/knex.js           koneksi & deteksi driver database
   db/setup.js          definisi tabel + seed idempoten (termasuk impor wilayah dari CSV)
-  lib/                 opsi default, validasi, wilayah, helper, upload
+  lib/                 opsi default, validasi, wilayah, helper, upload, audit, seo
   routes/public.js     halaman publik
   routes/admin.js      panel admin
   routes/wilayah.js    API pilihan wilayah bertingkat (/api/wilayah)

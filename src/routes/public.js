@@ -9,8 +9,44 @@ const {
 const { validatePendaftar } = require('../lib/validate');
 const { validasiWilayah, opsiWilayahForm } = require('../lib/wilayah');
 const { uploadFoto, simpanFoto, hapusFoto, MAX_MB } = require('../lib/upload');
+const {
+  ROBOTS, ambilBasisUrl, terapkanSeo, buatRobotsTxt, buatSitemapXml,
+} = require('../lib/seo');
 
 const router = express.Router();
+
+/** URL kanonis dan remah roti untuk halaman publik. */
+function remah(...items) {
+  return items.map(([name, path]) => ({ name, path }));
+}
+
+/** Halaman pemberitahuan saat pendaftaran ditutup: tidak perlu diindeks, tautan tetap diikuti. */
+function terapkanSeoTutup(req, res, path) {
+  const p = res.locals.pengaturan;
+  const istilah = p.istilah_ppdb || 'PPDB';
+  return terapkanSeo(req, res, {
+    title: 'Pendaftaran Ditutup',
+    description: `Pendaftaran ${istilah} ${p.nama_madrasah} tahun ajaran ${p.tahun_ajaran} sedang ditutup. Lihat informasi jadwal dan kontak panitia di halaman ini.`,
+    path,
+    canonical: '',
+    robots: ROBOTS.NOINDEX_FOLLOW,
+  });
+}
+
+router.get('/robots.txt', (req, res) => {
+  const basis = ambilBasisUrl(req);
+  res.set('Content-Type', 'text/plain; charset=utf-8');
+  res.set('Cache-Control', 'public, max-age=3600');
+  return res.send(buatRobotsTxt(basis));
+});
+
+router.get('/sitemap.xml', (req, res) => {
+  const basis = ambilBasisUrl(req);
+  const buka = Boolean(res.locals.statusPendaftaran && res.locals.statusPendaftaran.buka);
+  res.set('Content-Type', 'application/xml; charset=utf-8');
+  res.set('Cache-Control', 'public, max-age=300, s-maxage=300');
+  return res.send(buatSitemapXml(basis, { buka }));
+});
 
 function csrfCheck(req, res, next) {
   if (req.body && req.body._csrf && req.body._csrf === req.session.csrf) return next();
@@ -63,8 +99,17 @@ router.get('/', async (req, res, next) => {
 router.get('/daftar', async (req, res, next) => {
   try {
     if (!res.locals.statusPendaftaran.buka) {
+      terapkanSeoTutup(req, res, '/daftar');
       return res.status(200).render('public/tutup', { title: 'Pendaftaran Ditutup' });
     }
+    const p = res.locals.pengaturan;
+    terapkanSeo(req, res, {
+      title: 'Formulir Pendaftaran',
+      description: `Isi formulir ${p.istilah_ppdb} ${p.nama_madrasah} tahun ajaran ${p.tahun_ajaran} secara online: data diri, tempat tinggal, orang tua, nilai rapor, sekolah asal, dan peminatan.`,
+      path: '/daftar',
+      canonical: '/daftar',
+      breadcrumb: remah(['Beranda', '/'], ['Formulir Pendaftaran', '/daftar']),
+    });
     return renderForm(req, res, { old: formKosong(), errors: {} });
   } catch (err) { next(err); }
 });
@@ -193,6 +238,13 @@ router.get('/sukses/:ref', async (req, res, next) => {
     }
     const statusUrl = urlCekStatus(req, pendaftar);
     const qrDataUrl = await buatQrDataUrl(statusUrl);
+    terapkanSeo(req, res, {
+      title: 'Pendaftaran Berhasil',
+      description: 'Pendaftaran berhasil dikirim. Simpan nomor pendaftaran dan barcode untuk mengecek status seleksi.',
+      canonical: '',
+      robots: ROBOTS.NOINDEX,
+      image: '',
+    });
     return res.render('public/sukses', {
       title: 'Pendaftaran Berhasil',
       pendaftar,
@@ -249,6 +301,14 @@ router.get('/statistik', async (req, res, next) => {
       persen: total ? Math.round((jumlah / total) * 1000) / 10 : 0,
     }));
 
+    terapkanSeo(req, res, {
+      title: 'Statistik Pendaftar',
+      description: `Statistik ${pengaturan.istilah_ppdb} ${pengaturan.nama_madrasah} tahun ajaran ${tahunAjaran}: total ${total} pendaftar, rincian status verifikasi, dan jumlah pendaftar per sekolah asal.`,
+      path: '/statistik',
+      canonical: '/statistik',
+      breadcrumb: remah(['Beranda', '/'], ['Statistik Pendaftar', '/statistik']),
+    });
+
     return res.render('public/statistik', {
       title: 'Statistik Pendaftar',
       tahunAjaran,
@@ -265,8 +325,19 @@ router.get('/status', async (req, res, next) => {
   try {
     // Saat pendaftaran ditutup, halaman cek status menampilkan pemberitahuan yang sama dengan /daftar.
     if (!res.locals.statusPendaftaran.buka) {
+      terapkanSeoTutup(req, res, '/status');
       return res.status(200).render('public/tutup', { title: 'Pendaftaran Ditutup' });
     }
+    const p = res.locals.pengaturan;
+    const adaQuery = String(req.originalUrl || '').includes('?');
+    terapkanSeo(req, res, {
+      title: 'Cek Status Pendaftaran',
+      description: `Cek status seleksi ${p.istilah_ppdb} ${p.nama_madrasah} tahun ajaran ${p.tahun_ajaran} dengan nomor pendaftaran dan NISN, atau pindai barcode QR dari halaman pendaftaran berhasil.`,
+      path: '/status',
+      canonical: '/status',
+      robots: adaQuery ? ROBOTS.NOINDEX_FOLLOW : ROBOTS.INDEX,
+      ...(adaQuery ? {} : { breadcrumb: remah(['Beranda', '/'], ['Cek Status Pendaftaran', '/status']) }),
+    });
     const ref = String(req.query.ref || '').trim();
     const nisn = String(req.query.nisn || '').trim();
     let pendaftar = null;
