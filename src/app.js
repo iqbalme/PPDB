@@ -143,6 +143,11 @@ app.use(async (req, res, next) => {
 
 app.use('/api/wilayah', wilayahRoutes);
 app.use('/', publicRoutes);
+// Panel admin tidak boleh di-cache browser/CDN agar sesi & flash selalu segar.
+app.use('/admin', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
 app.use('/admin', adminRoutes);
 
 // 404

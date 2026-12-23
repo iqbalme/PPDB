@@ -1,10 +1,11 @@
-# STATE.md | Last Update: 22 Desember 2026
+# STATE.md | Last Update: 23 Desember 2026
 
-## 🎯 Active Task: Halaman Informasi publik + editor rich text (admin & operator) + update section "Dokumen & data" beranda
+## 🎯 Active Task: Perbaiki bug login admin pertama kali di Vercel (404 lalu refresh benar)
 ## ✅ Status: DONE (siap commit & push)
 ## 📝 File Aktif: -
 
 ## 🏆 Done (3 Terakhir):
+- **Perbaikan redirect login admin (Vercel 404)**: `POST /admin/login` dan `POST /admin/logout` kini memakai HTTP **303 See Other**; ditambahkan fallback `router.all('/')` di `src/routes/admin.js` yang mengarahkan POST/PUT lain ke `/admin` (jika sudah login) atau `/admin/login` (jika belum) alih-alih 404; middleware `Cache-Control: no-store` di `src/app.js` untuk semua `/admin` agar browser/CDN tidak cache respons admin/flash. Verifikasi lokal: POST login 303 → GET `/admin` 200 Dashboard, POST `/admin` tanpa auth 303 → `/admin/login`, semua respons `/admin` ber-`no-store`; tes Informasi HTTP 46/46 lulus, SEO 102/102 lulus, data live utuh (users admin + operator Budianto, pendaftar id 38 & 39, audit max id 65).
 - **Halaman Informasi & editor rich text**: route publik `GET /informasi` (SEO eksplisit, canonical `/informasi`, breadcrumb Beranda → Informasi Pendaftaran, selalu masuk sitemap), halaman admin `GET/POST /admin/informasi` untuk admin & operator (`wajibLogin` + CSRF), konten tersimpan di `pengaturan.informasi_html` dan `pengaturan.dokumen_data_html`. Default di `src/lib/informasi.js` + `PENGATURAN_DEFAULTS`; `bersihkanHtml`/`teksDariHtml` memakai `sanitize-html` white-list; section "Dokumen & data" beranda kini dinamis (`dokumenDataHtml`). Navigasi publik: Beranda, Informasi, Statistik, Cek Status, Isi Formulir.
 - **SEO teknis & metadata** (`src/lib/seo.js`, `src/routes/public.js`, `src/views/partials/head.ejs`): judul unik per halaman, meta description, canonical, Open Graph, Twitter Card, `theme-color`, JSON-LD (`EducationalOrganization`, `WebSite`, `WebPage`, `BreadcrumbList`), dan header `X-Robots-Tag`; `middlewareSeo` membungkus `res.render` agar semua halaman (termasuk admin baris otomatis) selalu punya metadata
 - **Halaman noindex & crawl**: `/admin*`, `/sukses/:ref`, `/status?query`, halaman pendaftaran ditutup, 404, dan error selalu `noindex`; `GET /robots.txt` dan `GET /sitemap.xml` dinamis (sitemap selalu memuat `/`, `/informasi`, `/statistik`; `/daftar` + `/status` hanya saat pendaftaran dibuka); tautan admin footer `rel="nofollow"`
@@ -14,7 +15,7 @@
 - **Log Audit** (admin): login berhasil/gagal, logout, akses ditolak, aksi pendaftar/CSV/pilihan/pengaturan/informasi/periode/pengguna; best-effort via `src/lib/audit.js`, tanpa password
 
 ## 🚀 Todo Aktif:
-- [ ] Commit & push perubahan halaman Informasi + editor ke `origin/main`
+- [ ] Commit & push perbaikan redirect login admin ke `origin/main`
 - [ ] (opsional) isi `SITE_URL` di `.env` produksi dengan domain publik final (mis. `https://ppdb.sekolah.sch.id`) agar canonical/sitemap tidak mengikuti host preview
 - [ ] (opsional) ganti nama madrasah & tahun ajaran di menu Pengaturan
 - [ ] (opsional) ganti ADMIN_PASSWORD di .env sebelum produksi
@@ -47,7 +48,7 @@
   - **Informasi HTTP: 46/46 lulus** via `C:\Users\USER\AppData\Local\Temp\opencode\ppdb-info-http-test.js` (navigasi, konten bawaan, canonical/breadcrumb/sitemap, akses tanpa login, admin & operator via akun operator sementara, sanitasi script/gaya/tautan, validasi 422, CSRF 403, audit admin/operator, operator tetap ditolak di Pengaturan). Pembersihan otomatis: akun operator sementara dihapus, audit tes dihapus, pengaturan dipulihkan
   - Unit `bersihkanHtml`/`teksDariHtml` via `C:\Users\USER\AppData\Local\Temp\opencode\ppdb-info-unit.js` lulus
   - Data live terverifikasi tidak berubah: pendaftar = 2 (id 38 & 39 utuh), periode 2026/2027 & 2027/2028, `audit_log` = 0 baris, users hanya admin
-- Server live: `node src/server.js` di port 3000, PID **22436** (log `C:\Users\USER\AppData\Local\Temp\opencode\ppdb-server10.out.log` / `.err.log`). Smoke test `/` 200, `/informasi` 200, `/robots.txt` 200, `/sitemap.xml` 200, `/admin/login` 200, `/static/js/editor.js` 200, `/static/css/style.css` 200. Setelah pin `sanitize-html@2.17.0`: unit sanitasi lulus, HTTP Informasi 46/46 lulus, SEO 102/102 lulus.
+- Server live: `node src/server.js` di port 3000, PID **15920** (log `C:\Users\USER\AppData\Local\Temp\opencode\ppdb-server12.out.log` / `.err.log`). Setelah perbaikan login admin: POST `/admin/login` 303 → `/admin`, GET `/admin` 200 Dashboard di Node fetch, curl, dan Chrome headless; POST `/admin` tanpa auth 303 → `/admin/login`; header `Cache-Control: no-store` pada `/admin*`; tes HTTP Informasi 46/46 lulus, SEO 102/102 lulus; data live utuh (users admin + operator Budianto, pendaftar id 38 & 39, audit max id 65).
 
 ## 👉 Next Step:
-Commit & push perubahan halaman Informasi + editor ke `origin/main` (file: `package*.json`, `src/lib/informasi.js`, `src/lib/options.js`, `src/lib/seo.js`, `src/routes/admin.js`, `src/routes/public.js`, `src/app.js`, `src/views/...`, `public/js/editor.js`, `public/css/style.css`, `README.md`, `docs/CONFIG.md`, `docs/USER-GUIDE.md`, `.ai/GUIDE.md`, `.ai/STATE.md`), lalu di produksi isi `SITE_URL` dan submit `sitemap.xml` ke Google Search Console.
+Commit & push perbaikan redirect login admin ke `origin/main` (`src/app.js`, `src/routes/admin.js`, `.ai/STATE.md`), lalu redeploy Vercel tanpa build cache dan verifikasi login di produksi (produksi saat ini terlindungi Vercel Authentication sehingga belum bisa diuji otomatis dari sini). Bila masih 404, periksa tab Network browser untuk status/Location `/admin` dan `/admin/login`.

@@ -95,7 +95,9 @@ router.post('/login', (req, res, next) => {
       req.session.adminUser = { id: user.id, username: user.username, nama: user.nama, role };
       await catatAudit(req, 'Login', `Masuk sebagai ${roleLabel(role)}.`);
       setFlash(req, 'success', `Selamat datang, ${user.nama}.`);
-      return res.redirect('/admin');
+      // 303 See Other memastikan browser selalu melanjutkan dengan GET ke /admin,
+      // termasuk di belakang proxy/CDN yang memperlakukan 302 secara berbeda.
+      return res.redirect(303, '/admin');
     } catch (e) { return next(e); }
   });
 });
@@ -104,7 +106,7 @@ router.post('/logout', csrfCheck, async (req, res) => {
   await catatAudit(req, 'Logout', 'Keluar dari panel admin.');
   req.session.adminUser = null;
   setFlash(req, 'success', 'Anda sudah keluar dari panel admin.');
-  res.redirect('/admin/login');
+  res.redirect(303, '/admin/login');
 });
 
 /* ============================ DASHBOARD ============================ */
@@ -137,6 +139,12 @@ router.get('/', wajibLogin, async (req, res, next) => {
       statusList: statusList(),
     });
   } catch (err) { next(err); }
+});
+
+// Bila ada klien/proxy yang meneruskan POST ke /admin (bukan GET hasil redirect),
+// arahkan ke halaman yang benar agar tidak berakhir di halaman 404.
+router.all('/', (req, res) => {
+  return res.redirect(303, req.session.adminUser ? '/admin' : '/admin/login');
 });
 
 /* ============================ PENDAFTAR ============================ */
