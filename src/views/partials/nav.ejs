@@ -15,6 +15,9 @@
       <a href="/informasi" class="<%= currentPath === '/informasi' ? 'active' : '' %>">Informasi</a>
       <a href="/statistik" class="<%= currentPath === '/statistik' ? 'active' : '' %>">Statistik</a>
       <a href="/status" class="<%= currentPath === '/status' ? 'active' : '' %>">Cek Status</a>
+      <% if (typeof adminUser !== 'undefined' && adminUser) { %>
+        <a href="/admin" class="nav-dashboard">Dashboard</a>
+      <% } %>
       <a href="/daftar" class="btn btn-sm btn-primary nav-cta">Isi Formulir</a>
     </nav>
   </div>
