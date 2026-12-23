@@ -140,7 +140,7 @@ router.post('/daftar', (req, res, next) => {
       if (uploadErr.code === 'LIMIT_FILE_SIZE') pesan = `Ukuran foto maksimal ${MAX_MB} MB.`;
       else if (uploadErr.code === 'FORMAT_FOTO') pesan = uploadErr.message;
       req.session.flash = { type: 'error', message: pesan };
-      return res.redirect('/daftar');
+      return res.redirect(303, '/daftar');
     }
     return csrfCheck(req, res, (csrfErr) => {
       if (csrfErr) return next(csrfErr);
@@ -155,7 +155,7 @@ async function prosesPendaftaran(req, res, next) {
     const pengaturan = res.locals.pengaturan;
     if (!res.locals.statusPendaftaran.buka) {
       req.session.flash = { type: 'error', message: 'Pendaftaran sedang ditutup.' };
-      return res.redirect('/');
+      return res.redirect(303, '/');
     }
 
     const opsiList = await db('opsi').select('kategori_kode', 'nilai');
@@ -217,7 +217,7 @@ async function prosesPendaftaran(req, res, next) {
     });
 
     req.session.flash = { type: 'success', message: 'Pendaftaran berhasil dikirim! Simpan nomor pendaftaran Anda.' };
-    return res.redirect(`/sukses/${encodeURIComponent(referenceId)}`);
+    return res.redirect(303, `/sukses/${encodeURIComponent(referenceId)}`);
   } catch (err) {
     if (fotoBaru) await hapusFoto(fotoBaru);
     // Tangani balapan unique constraint (dua pendaftar mengirim NISN/NIK sama bersamaan)
