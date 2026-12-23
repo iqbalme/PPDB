@@ -27,7 +27,7 @@
             <td class="nowrap">
               <div class="period-actions">
                 <a href="/admin/pengguna/<%= u.id %>" class="btn btn-sm btn-outline">Ubah</a>
-                <form method="post" action="/admin/pengguna/<%= u.id %>/hapus" class="inline-form" data-confirm="Hapus pengguna <%= u.nama %> (@<%= u.username %>)? Tindakan ini tidak dapat dibatalkan.">
+                <form method="post" action="/admin/pengguna/<%= u.id %>/hapus" class="inline-form" data-confirm="Hapus pengguna <%= u.nama %> (@<%= u.username %>)? Tindakan ini tidak dapat dibatalkan." data-confirm-title="Hapus Pengguna" data-confirm-ok="Hapus Pengguna">
                   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                   <button type="submit" class="btn btn-sm btn-danger-soft" <%= (u.id === sesiId || u.username === adminEnv || (admin && users.filter((x) => x.role === 'admin').length <= 1)) ? 'disabled' : '' %> title="<%= u.id === sesiId ? 'Tidak dapat menghapus akun sendiri' : (u.username === adminEnv ? 'Akun admin dari .env tidak dapat dihapus' : 'Hapus pengguna') %>">Hapus</button>
                 </form>

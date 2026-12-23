@@ -40,7 +40,7 @@
             <% }); %>
           </select>
           <button type="submit" form="formHapusBulk" formaction="/admin/pendaftar/status-bulk" class="btn btn-sm btn-primary" data-bulk-status-button disabled>Ubah Status Terpilih</button>
-          <button type="submit" form="formHapusBulk" formaction="/admin/pendaftar/hapus-bulk" class="btn btn-sm btn-danger-soft" data-confirm="Hapus data pendaftar yang dipilih? Tindakan ini tidak dapat dibatalkan." data-bulk-delete disabled>Hapus Terpilih (<span data-bulk-count>0</span>)</button>
+          <button type="submit" form="formHapusBulk" formaction="/admin/pendaftar/hapus-bulk" class="btn btn-sm btn-danger-soft" data-confirm="Hapus data pendaftar yang dipilih? Tindakan ini tidak dapat dibatalkan." data-confirm-title="Hapus Data Terpilih" data-confirm-ok="Hapus Terpilih" data-bulk-delete disabled>Hapus Terpilih (<span data-bulk-count>0</span>)</button>
         </div>
       <% } %>
     </div>

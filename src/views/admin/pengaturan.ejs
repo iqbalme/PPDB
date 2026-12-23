@@ -38,7 +38,7 @@
                     <button type="submit" class="btn btn-sm btn-primary">Aktifkan</button>
                   </form>
                 <% } %>
-                <form method="post" action="/admin/periode/<%= p.id %>/hapus" class="inline-form" data-confirm="Hapus periode <%= p.tahun_ajaran %>? Tindakan ini tidak dapat dibatalkan.">
+                <form method="post" action="/admin/periode/<%= p.id %>/hapus" class="inline-form" data-confirm="Hapus periode <%= p.tahun_ajaran %>? Tindakan ini tidak dapat dibatalkan." data-confirm-title="Hapus Periode" data-confirm-ok="Hapus Periode">
                   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                   <button type="submit" class="btn btn-sm btn-danger-soft" <%= jumlah > 0 ? 'disabled' : '' %> title="<%= jumlah > 0 ? 'Periode masih memiliki data pendaftar' : 'Hapus periode' %>">Hapus</button>
                 </form>

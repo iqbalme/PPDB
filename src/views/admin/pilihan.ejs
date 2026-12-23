@@ -48,7 +48,7 @@
                 <input type="text" name="nilai" value="<%= o.nilai %>" maxlength="255" required aria-label="Nama pilihan <%= o.nilai %>">
                 <button type="submit" class="btn btn-sm btn-primary">Simpan</button>
               </form>
-              <form method="post" action="/admin/pilihan/opsi/<%= o.id %>/hapus" data-confirm="Hapus pilihan &quot;<%= o.nilai %>&quot; dari <%= k.label %>?">
+              <form method="post" action="/admin/pilihan/opsi/<%= o.id %>/hapus" data-confirm="Hapus pilihan &quot;<%= o.nilai %>&quot; dari <%= k.label %>?" data-confirm-title="Hapus Pilihan" data-confirm-ok="Hapus Pilihan">
                 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                 <button type="submit" class="btn btn-sm btn-danger-soft" aria-label="Hapus pilihan <%= o.nilai %>">Hapus</button>
               </form>

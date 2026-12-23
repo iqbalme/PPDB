@@ -862,3 +862,53 @@ code { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 0.88em; ba
   .editor-toolbar select { max-width: 100%; }
   .editor-input { padding: 14px; min-height: 200px; }
 }
+
+/* ============================ DIALOG KONFIRMASI ============================ */
+.btn-danger { background: var(--red-600); color: #fff; box-shadow: 0 8px 18px -10px rgba(185, 28, 28, 0.85); }
+.btn-danger:hover { background: #991b1b; color: #fff; }
+body.confirm-open { overflow: hidden; }
+
+.confirm-backdrop {
+  position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center;
+  padding: 20px; background: rgba(6, 43, 32, 0.56); backdrop-filter: blur(4px);
+  animation: confirmFade 0.18s ease both;
+}
+.confirm-backdrop[hidden] { display: none; }
+.confirm-card {
+  width: min(440px, 100%); display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 2px 16px;
+  align-items: start; padding: 24px; border-radius: 18px; background: var(--white);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 30px 70px -20px rgba(6, 43, 32, 0.55), 0 8px 20px -8px rgba(6, 43, 32, 0.2);
+  animation: confirmIn 0.22s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.confirm-card:focus { outline: none; }
+.confirm-icon {
+  width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center;
+  background: var(--red-100); color: var(--red-600);
+}
+.confirm-icon svg { width: 24px; height: 24px; }
+.confirm-content { min-width: 0; padding-top: 2px; }
+.confirm-title { margin: 0 0 6px; font-size: 1.08rem; color: var(--ink); }
+.confirm-message { margin: 0; font-size: 0.93rem; line-height: 1.55; color: var(--text); overflow-wrap: anywhere; }
+.confirm-actions {
+  grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;
+}
+.confirm-actions .btn { min-width: 104px; padding: 10px 16px; }
+.confirm-actions .btn:focus-visible { outline: 3px solid rgba(26, 163, 116, 0.45); outline-offset: 2px; }
+.confirm-actions .btn-danger:focus-visible { outline-color: rgba(185, 28, 28, 0.4); }
+
+@keyframes confirmFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes confirmIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 520px) {
+  .confirm-backdrop { padding: 14px; align-items: flex-end; }
+  .confirm-card { padding: 20px; border-radius: 18px; margin-bottom: env(safe-area-inset-bottom, 0); }
+  .confirm-actions { flex-direction: column-reverse; }
+  .confirm-actions .btn { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confirm-backdrop, .confirm-card { animation: none; }
+}

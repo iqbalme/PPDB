@@ -166,7 +166,7 @@
       <div class="quick-actions">
         <a href="/admin/pendaftar" class="btn btn-outline btn-block">← Kembali ke Daftar</a>
       </div>
-      <form method="post" action="/admin/pendaftar/<%= p.id %>/hapus" class="danger-zone" data-confirm="Hapus permanen data pendaftar <%= p.nama_lengkap %>? Tindakan ini tidak dapat dibatalkan.">
+      <form method="post" action="/admin/pendaftar/<%= p.id %>/hapus" class="danger-zone" data-confirm="Hapus permanen data pendaftar <%= p.nama_lengkap %>? Tindakan ini tidak dapat dibatalkan." data-confirm-title="Hapus Data Pendaftar" data-confirm-ok="Hapus Permanen">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <button type="submit" class="btn btn-danger-soft btn-block">Hapus Pendaftar</button>
       </form>

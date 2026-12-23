@@ -1,10 +1,11 @@
 # STATE.md | Last Update: 23 Desember 2026
 
-## 🎯 Active Task: Perbaiki bug login admin pertama kali di Vercel (404 lalu refresh benar)
+## 🎯 Active Task: Dialog konfirmasi kustom (pengganti window.confirm bawaan browser)
 ## ✅ Status: DONE (siap commit & push)
 ## 📝 File Aktif: -
 
 ## 🏆 Done (3 Terakhir):
+- **Dialog konfirmasi kustom**: `window.confirm` di `public/js/main.js` diganti modal `role="alertdialog"` dengan backdrop blur, ikon peringatan, judul/pesan/label dinamis (`data-confirm-title`, `data-confirm-ok`, `data-confirm-cancel`), fokus awal ke tombol Batal, trap Tab, tutup via Escape/klik backdrop, restore fokus saat batal, dan `form.requestSubmit(submitter)` agar `formaction` tombol (termasuk hapus massal) tetap terjaga. CSS `.confirm-backdrop`/`.confirm-card`/`.btn-danger` + varian mobile & `prefers-reduced-motion` di `public/css/style.css`. Atribut judul/label ditambahkan pada 5 form konfirmasi admin. Verifikasi Chrome headless: modal tampil (judul Hapus Pengguna, tombol Batal/Hapus Pengguna), Batal menutup modal tanpa hapus, konfirmasi mengirim POST hapus → 303 → GET 200 tanpa 404; tes Informasi HTTP 46/46 & SEO 102/102 lulus; data live utuh.
 - **Perbaikan redirect POST di admin & publik (Vercel 404)**: seluruh `res.redirect` di `src/routes/admin.js` (58 titik) dan redirect setelah `POST /daftar` di `src/routes/public.js` (3 titik) kini memakai HTTP **303 See Other** agar browser selalu melanjutkan dengan GET; ditambahkan fallback `router.all('/')` dan middleware akhir `router.use` non-GET di `src/routes/admin.js` yang mengarahkan POST/PUT tanpa handler ke GET URL yang sama (bukan 404); middleware `Cache-Control: no-store` di `src/app.js` untuk semua `/admin`. Verifikasi lokal: login 303 → Dashboard 200; tambah pengguna 303 `/admin/pengguna` → GET 200 dan data muncul; POST ke URL GET-only `/admin/pengguna` → 303 → GET 200; hapus pengguna 303 → GET 200; curl/Chrome headless 200; tes Informasi HTTP 46/46 lulus, SEO 102/102 lulus; data live utuh (users admin + operator Budianto, pendaftar id 38 & 39, audit max id 65).
 - **Halaman Informasi & editor rich text**: route publik `GET /informasi` (SEO eksplisit, canonical `/informasi`, breadcrumb Beranda → Informasi Pendaftaran, selalu masuk sitemap), halaman admin `GET/POST /admin/informasi` untuk admin & operator (`wajibLogin` + CSRF), konten tersimpan di `pengaturan.informasi_html` dan `pengaturan.dokumen_data_html`. Default di `src/lib/informasi.js` + `PENGATURAN_DEFAULTS`; `bersihkanHtml`/`teksDariHtml` memakai `sanitize-html` white-list; section "Dokumen & data" beranda kini dinamis (`dokumenDataHtml`). Navigasi publik: Beranda, Informasi, Statistik, Cek Status, Isi Formulir.
 - **SEO teknis & metadata** (`src/lib/seo.js`, `src/routes/public.js`, `src/views/partials/head.ejs`): judul unik per halaman, meta description, canonical, Open Graph, Twitter Card, `theme-color`, JSON-LD (`EducationalOrganization`, `WebSite`, `WebPage`, `BreadcrumbList`), dan header `X-Robots-Tag`; `middlewareSeo` membungkus `res.render` agar semua halaman (termasuk admin baris otomatis) selalu punya metadata
@@ -15,7 +16,7 @@
 - **Log Audit** (admin): login berhasil/gagal, logout, akses ditolak, aksi pendaftar/CSV/pilihan/pengaturan/informasi/periode/pengguna; best-effort via `src/lib/audit.js`, tanpa password
 
 ## 🚀 Todo Aktif:
-- [ ] Commit & push perbaikan redirect POST (303 + fallback non-GET) ke `origin/main`
+- [ ] Commit & push dialog konfirmasi kustom ke `origin/main`
 - [ ] (opsional) isi `SITE_URL` di `.env` produksi dengan domain publik final (mis. `https://ppdb.sekolah.sch.id`) agar canonical/sitemap tidak mengikuti host preview
 - [ ] (opsional) ganti nama madrasah & tahun ajaran di menu Pengaturan
 - [ ] (opsional) ganti ADMIN_PASSWORD di .env sebelum produksi
@@ -48,7 +49,7 @@
   - **Informasi HTTP: 46/46 lulus** via `C:\Users\USER\AppData\Local\Temp\opencode\ppdb-info-http-test.js` (navigasi, konten bawaan, canonical/breadcrumb/sitemap, akses tanpa login, admin & operator via akun operator sementara, sanitasi script/gaya/tautan, validasi 422, CSRF 403, audit admin/operator, operator tetap ditolak di Pengaturan). Pembersihan otomatis: akun operator sementara dihapus, audit tes dihapus, pengaturan dipulihkan
   - Unit `bersihkanHtml`/`teksDariHtml` via `C:\Users\USER\AppData\Local\Temp\opencode\ppdb-info-unit.js` lulus
   - Data live terverifikasi tidak berubah: pendaftar = 2 (id 38 & 39 utuh), periode 2026/2027 & 2027/2028, `audit_log` = 0 baris, users hanya admin
-- Server live: `node src/server.js` di port 3000, PID **4052** (log `C:\Users\USER\AppData\Local\Temp\opencode\ppdb-server13.out.log` / `.err.log`). Setelah perbaikan redirect POST: login 303 → `/admin` 200 Dashboard (fetch, curl, Chrome headless); tambah/hapus pengguna 303 → `/admin/pengguna` 200 tanpa 404; fallback POST `/admin/pengguna` 303 → GET 200; header `Cache-Control: no-store` pada `/admin*`; tes alur pengguna lulus, HTTP Informasi 46/46 lulus, SEO 102/102 lulus; data live utuh (users admin + operator Budianto, pendaftar id 38 & 39, audit max id 65).
+- Server live: `node src/server.js` di port 3000, PID **17604** (log `C:\Users\USER\AppData\Local\Temp\opencode\ppdb-server15.out.log` / `.err.log`). Dialog konfirmasi kustom terverifikasi di Chrome headless (modal alertdialog, Escape/Batal/OK, hapus pengguna via POST → 303 → GET 200). Tes HTTP Informasi 46/46 & SEO 102/102 lulus; data live utuh (users admin + operator Budianto, pendaftar id 38 & 39, audit max id 88 dari aktivitas produksi).
 
 ## 👉 Next Step:
-Commit & push perbaikan redirect POST (303 + fallback non-GET) ke `origin/main` (`src/routes/admin.js`, `src/routes/public.js`, `src/app.js`, `.ai/STATE.md`), lalu redeploy Vercel tanpa build cache dan verifikasi login serta tambah pengguna di produksi (produksi saat ini terlindungi Vercel Authentication sehingga belum bisa diuji otomatis dari sini). Bila masih 404, periksa tab Network browser untuk status/Location request POST dan GET setelah redirect.
+Commit & push dialog konfirmasi kustom (file: `public/js/main.js`, `public/css/style.css`, `src/views/admin/detail.ejs`, `pendaftar.ejs`, `pengaturan.ejs`, `pengguna.ejs`, `pilihan.ejs`, `.ai/STATE.md`) ke `origin/main`, lalu redeploy Vercel dan cek tampilan dialog di desktop/mobile.
